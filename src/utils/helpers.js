@@ -21,6 +21,24 @@ export function formatTime(totalSeconds) {
   return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
 }
 
+/** 1 минута, 2 минуты, 5 минут, 21 минута: pluralRu(n, ['минута', 'минуты', 'минут']) */
+export function pluralRu(count, [one, few, many]) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}
+
+/** 45 → "45 мин", 90 → "1 ч 30 мин", 120 → "2 ч" */
+export function formatMinutes(totalMinutes) {
+  const minutes = Math.max(0, Math.round(totalMinutes))
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest} мин`
+  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`
+}
+
 /**
  * Дата вида YYYY-MM-DD по местному времени.
  * toISOString() не подходит: он даёт UTC-день, и «сегодня» сбрасывается не в полночь.
