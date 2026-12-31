@@ -167,3 +167,24 @@ export function requestEmbedPlay(iframe, platform) {
     }
   }, 400)
 }
+
+/**
+ * Громкость встроенного плеера площадки (0…1 → их шкала 0…100).
+ * Spotify не отдаёт управление громкостью — там она только на панели его плеера.
+ * @returns {boolean} удалось ли отправить команду
+ */
+export function setEmbedVolume(iframe, platform, volume) {
+  const origin = EMBED_ORIGIN[platform]
+  if (!origin || !iframe?.contentWindow) return false
+  const value = Math.round(Math.min(1, Math.max(0, Number(volume) || 0)) * 100)
+  const message =
+    platform === 'soundcloud'
+      ? JSON.stringify({ method: 'setVolume', value })
+      : JSON.stringify({ event: 'command', func: 'setVolume', args: [value] })
+  try {
+    iframe.contentWindow.postMessage(message, origin)
+    return true
+  } catch {
+    return false
+  }
+}

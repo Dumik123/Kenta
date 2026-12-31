@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MicVocal, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, SkipBack, SkipForward, Square } from 'lucide-react'
+import { MicVocal, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, SkipBack, SkipForward, Square, Volume2 } from 'lucide-react'
+import { useAmbientSound } from '../hooks/useAmbientSound'
 import { useTrackLibrary } from '../hooks/useTrackLibrary'
 import { useTrackPlayer } from '../hooks/useTrackPlayer'
-import { PLATFORM_LABELS, requestEmbedPlay, withAutoplay } from '../utils/platformEmbed'
+import { getVolume } from '../utils/audio'
+import { PLATFORM_LABELS, requestEmbedPlay, setEmbedVolume, withAutoplay } from '../utils/platformEmbed'
 import { currentLineIndex, parseLyrics } from '../utils/lrc'
 import { formatClock } from '../utils/helpers'
 import { Button, Cover } from './ui'
@@ -14,11 +16,11 @@ const SKIP_SECONDS = 15
 const EMBED_NOTES = {
   youtube: {
     paused: 'Нажмите «Слушать» — трек заиграет прямо здесь, в плеере YouTube. YouTube пропускает встроенное воспроизведение только после входа в аккаунт Google в этом браузере; иначе показывает «Sign in to confirm you\'re not a bot» или «Video unavailable».',
-    playing: 'Играет внутри приложения. Если плеер показывает «Sign in to confirm you\'re not a bot» или «Video unavailable» — YouTube требует вход в аккаунт Google или запретил встраивание этого видео. Перемотка, громкость и повтор — на панели плеера.',
+    playing: 'Играет внутри приложения. Если плеер показывает «Sign in to confirm you\'re not a bot» или «Video unavailable» — YouTube требует вход в аккаунт Google или запретил встраивание этого видео. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
   },
   soundcloud: {
-    paused: 'Нажмите «Слушать» — трек заиграет сразу, прямо внутри приложения. Перемотка, громкость и повтор — на панели плеера.',
-    playing: 'Играет внутри приложения — на SoundCloud переходить не нужно. Перемотка, громкость и повтор — на панели плеера.',
+    paused: 'Нажмите «Слушать» — трек заиграет сразу, прямо внутри приложения. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
+    playing: 'Играет внутри приложения — на SoundCloud переходить не нужно. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
   },
   spotify: {
     paused: 'Нажмите «Слушать» — откроется плеер Spotify. Без подписки Premium он играет только 30-секундный фрагмент; запуск — кнопкой внутри самого плеера.',
@@ -59,7 +61,36 @@ function LyricsPanel({ lyrics, activeIndex }) {
   )
 }
 
+/** Ползунок громкости трека: общий для своих файлов и встроенных площадок */
+function VolumeControl({ iframeRef, platform, active }) {
+  const { volume, setVolume } = useAmbientSound()
+
+  // Своим файлам громкость ставит сам плеер (useTrackPlayer), а площадке её нужно отправить
+  const supportsEmbed = platform === 'youtube' || platform === 'soundcloud'
+  useEffect(() => {
+    if (supportsEmbed && active) setEmbedVolume(iframeRef.current, platform, volume)
+  }, [volume, active, supportsEmbed, platform, iframeRef])
+  return (
+    <label className="flex items-center gap-2 text-muted">
+      <Volume2 className="h-4 w-4 shrink-0" />
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.01}
+        value={volume}
+        onChange={(event) => setVolume(Number(event.target.value))}
+        aria-label="Громкость трека"
+        className="w-28 cursor-pointer accent-accent"
+      />
+      <span className="w-9 text-right text-xs tabular-nums text-muted">{Math.round(volume * 100)}%</span>
+    </label>
+  )
+}
+
 function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyricsOpen }) {
+  const iframeRef = useRef(null)
+  const volumeSupported = track.platform === 'youtube' || track.platform === 'soundcloud'
   const heightClass =
     track.platform === 'youtube'
       ? 'aspect-video'
@@ -67,7 +98,7 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
         ? 'h-40'
         : /\/embed\/(track|episode)\//.test(track.embedUrl)
           ? 'h-[152px]'
-          : 'h-[360px]'
+          : 'h-[360px'
 
   return (
     <div className="animate-fade-up rounded-2xl border border-line bg-surface-2/60 p-4">
@@ -94,10 +125,15 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
             </Button>
           </div>
 
-          <div className="mt-2 flex items-center justify-center">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
             <Button variant="ghost" size="sm" onClick={onLyrics} aria-pressed={lyricsOpen}>
               <MicVocal className="h-4 w-4" /> Текст
             </Button>
+            {volumeSupported ? (
+              <VolumeControl iframeRef={iframeRef} platform={track.platform} active={player.embedPlaying} />
+            ) : (
+              <span className="text-xs text-muted">Громкость — на панели плеера</span>
+            )}
           </div>
         </div>
       </div>
@@ -106,12 +142,20 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
         <>
           <div className={`mt-4 overflow-hidden rounded-2xl border border-line ${heightClass}`}>
             <iframe
+              ref={iframeRef}
               key={track.embedUrl}
               src={withAutoplay(track.embedUrl, track.platform)}
               title={`Плеер ${PLATFORM_LABELS[track.platform]}: ${track.title}`}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
-              onLoad={(event) => requestEmbedPlay(event.currentTarget, track.platform)}
+              onLoad={(event) => {
+                requestEmbedPlay(event.currentTarget, track.platform)
+                if (volumeSupported) {
+                  // Плеер площадки применяет громкость только после того, как сам инициализируется
+                  const frame = event.currentTarget
+                  setTimeout(() => setEmbedVolume(frame, track.platform, getVolume()), 500)
+                }
+              }}
               className="h-full w-full border-0"
             />
           </div>
@@ -224,6 +268,7 @@ export default function TrackPlayer() {
             <Button variant="ghost" size="sm" onClick={() => setLyricsOpen((open) => !open)} aria-pressed={lyricsOpen}>
               <MicVocal className="h-4 w-4" /> Текст
             </Button>
+            <VolumeControl />
           </div>
         </div>
       </div>

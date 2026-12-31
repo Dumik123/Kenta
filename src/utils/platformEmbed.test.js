@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildEmbedUrl, parsePlatformUrl, withAutoplay } from './platformEmbed.js'
+import { buildEmbedUrl, parsePlatformUrl, setEmbedVolume, withAutoplay } from './platformEmbed.js'
 
 test('YouTube: все основные форм ссылок дают один id', () => {
   const id = 'dQw4w9WgXcQ'
@@ -83,4 +83,19 @@ test('withAutoplay: YouTube и SoundCloud запускаются сами, Spoti
   assert.equal(withAutoplay('https://w.soundcloud.com/player/?url=x', 'soundcloud'), 'https://w.soundcloud.com/player/?url=x&auto_play=true')
   assert.equal(withAutoplay('https://open.spotify.com/embed/track/abc', 'spotify'), 'https://open.spotify.com/embed/track/abc')
   assert.equal(withAutoplay('', 'youtube'), '')
+})
+
+test('setEmbedVolume: отправляет шкалу 0…100, обрезает лишнее, Spotify и пустой iframe — false', () => {
+  const sent = []
+  const iframe = { contentWindow: { postMessage: (message, origin) => sent.push([JSON.parse(message), origin]) } }
+  assert.equal(setEmbedVolume(iframe, 'soundcloud', 0.5), true)
+  assert.equal(setEmbedVolume(iframe, 'youtube', 0.756), true)
+  assert.equal(setEmbedVolume(iframe, 'soundcloud', 2), true)
+  assert.deepEqual(sent, [
+    [{ method: 'setVolume', value: 50 }, 'https://w.soundcloud.com'],
+    [{ event: 'command', func: 'setVolume', args: [76] }, 'https://www.youtube-nocookie.com'],
+    [{ method: 'setVolume', value: 100 }, 'https://w.soundcloud.com'],
+  ])
+  assert.equal(setEmbedVolume(iframe, 'spotify', 0.5), false)
+  assert.equal(setEmbedVolume(null, 'youtube', 0.5), false)
 })
