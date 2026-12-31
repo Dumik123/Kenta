@@ -3,7 +3,8 @@ import { Check, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { uid } from '../utils/helpers'
 import { STORAGE_KEYS } from '../utils/storage'
-import { Button, Card, CardHeader, ConfirmButton, EmptyState, inputClass, focusRing } from './ui'
+import { focusRing, inputClass } from './styles'
+import { Button, Card, CardHeader, ConfirmButton, EmptyState } from './ui'
 
 const FILTERS = [
   { id: 'all', label: 'Все' },

@@ -241,7 +241,7 @@ export function startAmbient(kind, nextVolume = volume) {
   try {
     ac = getContext()
   } catch {
-    ac = null
+    /* звук не критичен */
   }
   if (!ac || !builders[kind]) return
   try {

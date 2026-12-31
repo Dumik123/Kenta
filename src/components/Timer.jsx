@@ -1,12 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { Coffee, Keyboard, Pause, Play, RotateCcw, Sparkles, Target } from 'lucide-react'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { playChime, unlockAudio } from '../utils/audio'
 import { clamp, formatTime, localDateKey } from '../utils/helpers'
 import { STORAGE_KEYS } from '../utils/storage'
-import { Button, Card, CardHeader, focusRing } from './ui'
+import { focusRing } from './styles'
+import { Button, Card, CardHeader } from './ui'
 
-export const DURATIONS = { focus: 25 * 60, break: 5 * 60 }
+const DURATIONS = { focus: 25 * 60, break: 5 * 60 }
 
 const MODES = [
   { id: 'focus', label: 'Фокус', minutes: 25, icon: Target },
@@ -101,14 +102,14 @@ export default function Timer() {
     setState((s) => ({ ...s, mode: nextMode, remaining: DURATIONS[nextMode], endsAt: null }))
   }
 
-  // Пробел — старт/пауза (когда фокус не в поле ввода или на кнопке)
-  const toggleRef = useRef(toggleRunning)
-  toggleRef.current = toggleRunning
+  // Пробел — старт/пауза (когда фокус не в поле ввода или на кнопке).
+  // useEffectEvent даёт обработчику всегда свежий toggleRunning без перевешивания слушателя
+  const onSpaceToggle = useEffectEvent(toggleRunning)
   useEffect(() => {
     const onKeyDown = (event) => {
       if (event.code === 'Space' && event.target === document.body) {
         event.preventDefault()
-        toggleRef.current()
+        onSpaceToggle()
       }
     }
     window.addEventListener('keydown', onKeyDown)

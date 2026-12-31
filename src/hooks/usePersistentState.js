@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { readStorage, writeStorage } from '../utils/storage'
 
 /**
@@ -16,13 +16,16 @@ export function usePersistentState(key, initialValue, normalize) {
     writeStorage(key, value)
   }, [key, value])
 
+  // Синхронизация с другими вкладками: useEffectEvent всегда видит актуальные key и normalize,
+  // поэтому слушателя не нужно перевешивать
+  const syncFromStorage = useEffectEvent((event) => {
+    if (event.key !== key) return
+    setValue(event.newValue === null ? initialValue : readStorage(key, initialValue, normalize))
+  })
+
   useEffect(() => {
-    const sync = (event) => {
-      if (event.key !== key) return
-      setValue(event.newValue === null ? initialValue : readStorage(key, initialValue, normalize))
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
+    window.addEventListener('storage', syncFromStorage)
+    return () => window.removeEventListener('storage', syncFromStorage)
   }, [key])
 
   return [value, setValue]

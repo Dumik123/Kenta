@@ -1,11 +1,6 @@
-import { Receipt, Settings, Target, Users } from 'lucide-react'
-import { focusRing } from './ui'
-
-export const TABS = [
-  { id: 'focus', label: 'Фокус и Задачи', short: 'Фокус', icon: Target },
-  { id: 'split', label: 'Сплиттер чеков', short: 'Чеки', icon: Receipt },
-  { id: 'settings', label: 'Настройки', short: 'Настройки', icon: Settings },
-]
+import { Users } from 'lucide-react'
+import { focusRing } from './styles'
+import { TABS } from './tabs'
 
 export default function Header({ tab, onTabChange }) {
   const activeIndex = Math.max(

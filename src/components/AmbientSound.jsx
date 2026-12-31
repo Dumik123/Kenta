@@ -1,6 +1,7 @@
 import { CloudRain, Headphones, Music, Volume2, VolumeX, Waves } from 'lucide-react'
 import { useAmbientSound } from '../hooks/useAmbientSound'
-import { Card, focusRing } from './ui'
+import { focusRing } from './styles'
+import { Card } from './ui'
 
 const SOUNDS = [
   { id: 'rain', label: 'Дождь', icon: CloudRain },

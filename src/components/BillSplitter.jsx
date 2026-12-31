@@ -6,7 +6,8 @@ import { computeSplit } from '../utils/splitMath'
 import { STORAGE_KEYS } from '../utils/storage'
 import ExpenseForm from './ExpenseForm'
 import SplitResults from './SplitResults'
-import { Avatar, Button, Card, CardHeader, ConfirmButton, EmptyState, inputClass } from './ui'
+import { inputClass } from './styles'
+import { Avatar, Button, Card, CardHeader, ConfirmButton, EmptyState } from './ui'
 
 const sanitizeMembers = (list) =>
   Array.isArray(list)
