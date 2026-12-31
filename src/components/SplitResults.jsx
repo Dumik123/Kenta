@@ -29,11 +29,7 @@ export default function SplitResults({ result }) {
 
   return (
     <Card className="lg:sticky lg:top-24">
-      <CardHeader
-        icon={Scale}
-        title="Кто кому должен"
-        subtitle={`Всего потрачено ${formatMoney(result.total)}`}
-      />
+      <CardHeader icon={Scale} title="Кто кому должен" subtitle={`Всего потрачено ${formatMoney(result.total)}`} />
 
       {/* Балансы участников */}
       <ul className="space-y-2">

@@ -144,7 +144,12 @@ export default function ExpenseForm({ members, onAdd }) {
                 >
                   Все
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setParticipants([])} disabled={participants.length === 0}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setParticipants([])}
+                  disabled={participants.length === 0}
+                >
                   Сбросить
                 </Button>
               </div>

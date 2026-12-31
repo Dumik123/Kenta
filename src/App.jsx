@@ -25,11 +25,7 @@ function Background() {
 }
 
 export default function App() {
-  const [theme, setTheme] = usePersistentState(
-    STORAGE_KEYS.theme,
-    'dark',
-    oneOf(['dark', 'neon', 'light'], 'dark'),
-  )
+  const [theme, setTheme] = usePersistentState(STORAGE_KEYS.theme, 'dark', oneOf(['dark', 'neon', 'light'], 'dark'))
   const [tab, setTab] = usePersistentState(STORAGE_KEYS.tab, 'focus', oneOf(TAB_IDS, 'focus'))
 
   useEffect(() => {

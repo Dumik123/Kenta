@@ -142,7 +142,13 @@ const builders = {
   rain(ac, out) {
     const nodes = []
     const timers = []
-    const bed = loopNoise(ac, { gain: 0.16, filters: [['highpass', 500], ['lowpass', 1400]] })
+    const bed = loopNoise(ac, {
+      gain: 0.16,
+      filters: [
+        ['highpass', 500],
+        ['lowpass', 1400],
+      ],
+    })
     bed.input.connect(out)
     nodes.push(...bed.nodes)
 

@@ -1,9 +1,10 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --font-sans: "Inter", "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",
-    "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --font-sans:
+    'Inter', 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji',
+    'Segoe UI Emoji', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
 
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pop: pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -57,7 +58,7 @@
 
 /* Дарк: графит и неоново-зелёный */
 :root,
-[data-theme="dark"] {
+[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0a0b0d;
   --surface: #121418;
@@ -74,7 +75,7 @@
 }
 
 /* Неон: глубокий чёрный и неоново-фиолетовый */
-[data-theme="neon"] {
+[data-theme='neon'] {
   color-scheme: dark;
   --bg: #06060a;
   --surface: #0e0e16;
@@ -91,7 +92,7 @@
 }
 
 /* Светлая: светло-серый и изумрудный */
-[data-theme="light"] {
+[data-theme='light'] {
   color-scheme: light;
   --bg: #f3f4f6;
   --surface: #ffffff;
@@ -128,8 +129,8 @@
   ::selection {
     background-color: var(--accent-soft);
   }
-  input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
@@ -152,9 +153,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: auto auto 1fr;
       grid-template-areas:
-        "parts results"
-        "form results"
-        "expenses results";
+        'parts results'
+        'form results'
+        'expenses results';
     }
     .area-parts {
       grid-area: parts;

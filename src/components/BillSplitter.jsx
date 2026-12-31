@@ -173,7 +173,11 @@ export default function BillSplitter() {
           <EmptyState
             icon={Receipt}
             title="Чеков пока нет"
-            hint={isEmpty ? 'Или посмотрите, как работает расчёт, на готовом примере' : 'Добавьте трату выше — она появится здесь'}
+            hint={
+              isEmpty
+                ? 'Или посмотрите, как работает расчёт, на готовом примере'
+                : 'Добавьте трату выше — она появится здесь'
+            }
             action={
               isEmpty ? (
                 <Button variant="ghost" onClick={loadSample}>

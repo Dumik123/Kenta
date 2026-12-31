@@ -56,11 +56,7 @@ export default function Tasks() {
       <CardHeader
         icon={ListChecks}
         title="Задачи"
-        subtitle={
-          tasks.length
-            ? `Выполнено ${doneCount} из ${tasks.length}`
-            : 'Сначала главное — остальное потом'
-        }
+        subtitle={tasks.length ? `Выполнено ${doneCount} из ${tasks.length}` : 'Сначала главное — остальное потом'}
         aside={
           doneCount > 0 ? (
             <Button size="sm" variant="ghost" onClick={clearDone}>
