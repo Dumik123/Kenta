@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   MicVocal,
   Pause,
@@ -31,6 +31,21 @@ import { Button, Cover } from './ui'
 
 const REPEAT_LABELS = { off: 'Без повтора', all: 'Повторять все', one: 'Повтор трека' }
 const SKIP_SECONDS = 15
+
+/**
+ * Акцент текущей темы, обновляется сразу при смене темы — в том числе из другой вкладки.
+ * Тема пишется инлайн-стилем на <html>, поэтому следим за его атрибутами.
+ */
+function useSiteAccent() {
+  return useSyncExternalStore(subscribeAccent, siteAccent, () => '')
+}
+
+function subscribeAccent(onChange) {
+  if (typeof MutationObserver === 'undefined') return () => {}
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-theme'] })
+  return () => observer.disconnect()
+}
 
 /** Честные подсказки: у каждой площадки свои ограничения на встроенный плеер */
 const EMBED_NOTES = {
@@ -129,6 +144,7 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
   const volumeSupported = track.platform === 'youtube' || track.platform === 'soundcloud'
   // В плейлисте SoundCloud треков много внутри одного плеера: листаем их и показываем список плеера целиком
   const playlist = isPlaylistEmbed(track)
+  const accent = useSiteAccent()
   const notes = playlist ? EMBED_NOTES.soundcloudPlaylist : EMBED_NOTES[track.platform]
   const skipInPlaylist = (direction) => requestEmbedSkip(iframeRef.current, track.platform, direction)
   const heightClass =
@@ -238,7 +254,7 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
             <iframe
               ref={iframeRef}
               key={track.embedUrl}
-              src={withAutoplay(track.embedUrl, track.platform, siteAccent())}
+              src={withAutoplay(track.embedUrl, track.platform, accent)}
               title={`Плеер ${PLATFORM_LABELS[track.platform]}: ${track.title}`}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
