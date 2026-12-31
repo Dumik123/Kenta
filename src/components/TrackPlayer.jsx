@@ -17,6 +17,8 @@ import { useTrackLibrary } from '../hooks/useTrackLibrary'
 import { useTrackPlayer } from '../hooks/useTrackPlayer'
 import { getVolume } from '../utils/audio'
 import {
+  embedColorScheme,
+  isDarkTheme,
   isPlaylistEmbed,
   PLATFORM_LABELS,
   requestEmbedPlay,
@@ -38,6 +40,11 @@ const SKIP_SECONDS = 15
  */
 function useSiteAccent() {
   return useSyncExternalStore(subscribeAccent, siteAccent, () => '')
+}
+
+/** Тёмная ли тема сайта — чтобы встроенное окно площадки получило ту же цветовую схему */
+function useSiteDark() {
+  return useSyncExternalStore(subscribeAccent, isDarkTheme, () => true)
 }
 
 function subscribeAccent(onChange) {
@@ -145,6 +152,7 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
   // В плейлисте SoundCloud треков много внутри одного плеера: листаем их и показываем список плеера целиком
   const playlist = isPlaylistEmbed(track)
   const accent = useSiteAccent()
+  const colorScheme = embedColorScheme(useSiteDark())
   const notes = playlist ? EMBED_NOTES.soundcloudPlaylist : EMBED_NOTES[track.platform]
   const skipInPlaylist = (direction) => requestEmbedSkip(iframeRef.current, track.platform, direction)
   const heightClass =
@@ -255,6 +263,7 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
               ref={iframeRef}
               key={track.embedUrl}
               src={withAutoplay(track.embedUrl, track.platform, accent)}
+              style={{ colorScheme }}
               title={`Плеер ${PLATFORM_LABELS[track.platform]}: ${track.title}`}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen

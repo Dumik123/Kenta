@@ -5,6 +5,8 @@
  * добавляются как «встроенный трек», который играет в плеере площадки.
  */
 
+import { parseHex, relativeLuminance } from './color.js'
+
 export const PLATFORM_LABELS = { youtube: 'YouTube', soundcloud: 'SoundCloud', spotify: 'Spotify' }
 
 /** Площадки без официального встраивания — чтобы объяснить пользователю сразу, а не после неудачной загрузки */
@@ -155,6 +157,21 @@ export function fallbackTitle(parsed) {
 export function siteAccent() {
   if (typeof window === 'undefined') return ''
   return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+}
+
+/** Тёмная ли тема сайта: фон темнее серой середины. Для встроенного окна это и есть «тёмная схема» */
+export function isDarkTheme() {
+  if (typeof window === 'undefined') return true
+  const rgb = parseHex(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())
+  return rgb ? relativeLuminance(rgb) < 0.5 : true
+}
+
+/**
+ * Цветовая схема для <iframe> площадок. Браузер передаёт её встроенному окну как
+ * prefers-color-scheme, поэтому плеер, умеющий тёмный вид (SoundCloud), переключается сам.
+ */
+export function embedColorScheme(dark) {
+  return dark ? 'dark' : 'light'
 }
 
 /**
