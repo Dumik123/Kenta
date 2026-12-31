@@ -27,7 +27,7 @@ const MODE_LABELS = { focus: 'Фокус', break: 'Перерыв', longBreak: '
  * Таймер Помодоро. Тикает от реального времени (endsAt), а не декрементом, поэтому не «уплывает»
  * и корректно восстанавливается после перезагрузки.
  */
-export default function Timer({ pomodoro, stats, notify, onFocusCompleted }) {
+export default function Timer({ pomodoro, stats, notify, onFocusCompleted, onTimerActivity }) {
   const durations = useMemo(() => durationsSeconds(pomodoro), [pomodoro])
   const todayKey = localDateKey()
   const todaySessions = dayStats(stats, todayKey).sessions
@@ -42,6 +42,11 @@ export default function Timer({ pomodoro, stats, notify, onFocusCompleted }) {
   // Если длительность уменьшили в настройках, пока таймер шёл, показываем не больше нового значения
   const shown = Math.min(remaining, total)
   const modeLabel = MODE_LABELS[mode]
+
+  // Сообщаем наверх, когда таймер запустился, встал на паузу или сменил режим: это нужно друзьям в комнате
+  useEffect(() => {
+    onTimerActivity?.({ mode, endsAt })
+  }, [mode, endsAt, onTimerActivity])
 
   useEffect(() => {
     if (!running) return undefined

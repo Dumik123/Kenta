@@ -1,12 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Link2, Receipt, Sparkles, UserPlus, Users } from 'lucide-react'
-import { usePersistentState } from '../hooks/usePersistentState'
-import { useSharedSplit, withSharedSplit } from '../hooks/useSharedSplit'
-import { formatMoney, pluralRu, uid } from '../utils/helpers'
+import { HeartHandshake, Link2, Receipt, Sparkles, UserPlus, Users } from 'lucide-react'
+import { formatMoney, pluralRu } from '../utils/helpers'
 import { computeSplit } from '../utils/splitMath'
-import { sanitizeExpenses, sanitizeMembers } from '../utils/splitData'
 import { encodeSplit } from '../utils/splitShare'
-import { STORAGE_KEYS } from '../utils/storage'
 import ExpenseForm from './ExpenseForm'
 import SplitResults from './SplitResults'
 import { inputClass } from './styles'
@@ -45,25 +41,20 @@ function SharedSplitNotice({ shared, onAccept, onDecline }) {
   )
 }
 
-const SAMPLE = {
-  members: ['Анна', 'Борис', 'Виктор'],
-  expenses: [
-    { payer: 'Анна', amount: 3000, description: 'Ужин в ресторане', for: 'all' },
-    { payer: 'Борис', amount: 600, description: 'Такси до дома', for: ['Борис', 'Виктор'] },
-    { payer: 'Виктор', amount: 1500, description: 'Продукты на завтрак', for: 'all' },
-  ],
-}
-
-export default function BillSplitter() {
-  const { shared, prompted, close } = useSharedSplit()
-  // Свои данные — или, если своих нет вообще, расчёт из ссылки, по которой открыли приложение.
-  // Подставляем и когда в хранилище пусто, и когда ключа там ещё нет (новый пользователь)
-  const [members, setMembers] = usePersistentState(STORAGE_KEYS.members, withSharedSplit([], 'members'), (saved) =>
-    withSharedSplit(sanitizeMembers(saved), 'members'),
-  )
-  const [expenses, setExpenses] = usePersistentState(STORAGE_KEYS.expenses, withSharedSplit([], 'expenses'), (saved) =>
-    withSharedSplit(sanitizeExpenses(saved), 'expenses'),
-  )
+/**
+ * Сплиттер чеков. Сам ничего не хранит: участники, чеки и действия с ними приходят из App
+ * (useSplitState) — они же нужны комнате друзей, где расчёт общий.
+ *
+ * @param {object} props
+ * @param {array} props.members
+ * @param {array} props.expenses
+ * @param {object} props.actions — addMember, removeMember, addExpense, removeExpense, replaceSplit, loadSample
+ * @param {object} props.share — расчёт из ссылки и вопрос о замене (useSplitState → share)
+ * @param {number} props.friendsOnline — сколько друзей сейчас в комнате
+ */
+export default function BillSplitter({ members, expenses, actions, share, friendsOnline = 0 }) {
+  const { addMember, removeMember, addExpense, removeExpense, replaceSplit, loadSample } = actions
+  const { shared, prompted, close } = share
   const [name, setName] = useState('')
   const [nameError, setNameError] = useState('')
 
@@ -74,56 +65,19 @@ export default function BillSplitter() {
   const getShareLink = () => `${window.location.origin}${window.location.pathname}${encodeSplit(members, expenses)}`
 
   const openShared = () => {
-    setMembers(shared.members)
-    setExpenses(shared.expenses)
+    replaceSplit(shared.members, shared.expenses)
     close()
   }
 
-  const addMember = (event) => {
+  const submitMember = (event) => {
     event.preventDefault()
-    const value = name.trim().replace(/\s+/g, ' ')
-    if (!value) return
-    if (members.some((m) => m.name.toLowerCase() === value.toLowerCase())) {
-      setNameError('Участник с таким именем уже есть')
+    const error = addMember(name)
+    if (error) {
+      setNameError(error)
       return
     }
-    setMembers((list) => [...list, { id: uid(), name: value }])
     setName('')
     setNameError('')
-  }
-
-  const removeMember = (id) => {
-    setMembers((list) => list.filter((m) => m.id !== id))
-    // Удаляем чеки, где он платил, и убираем его из долей остальных чеков
-    setExpenses((list) =>
-      list
-        .filter((expense) => expense.payerId !== id)
-        .map((expense) =>
-          expense.participantIds.includes(id)
-            ? { ...expense, participantIds: expense.participantIds.filter((p) => p !== id) }
-            : expense,
-        ),
-    )
-  }
-
-  const addExpense = (data) => setExpenses((list) => [...list, { id: uid(), createdAt: Date.now(), ...data }])
-
-  const removeExpense = (id) => setExpenses((list) => list.filter((expense) => expense.id !== id))
-
-  const loadSample = () => {
-    const sampleMembers = SAMPLE.members.map((memberName) => ({ id: uid(), name: memberName }))
-    const idOf = (memberName) => sampleMembers.find((m) => m.name === memberName).id
-    setMembers(sampleMembers)
-    setExpenses(
-      SAMPLE.expenses.map((e) => ({
-        id: uid(),
-        createdAt: Date.now(),
-        payerId: idOf(e.payer),
-        amount: e.amount,
-        description: e.description,
-        participantIds: e.for === 'all' ? sampleMembers.map((m) => m.id) : e.for.map(idOf),
-      })),
-    )
   }
 
   const expenseList = [...expenses].reverse()
@@ -131,6 +85,12 @@ export default function BillSplitter() {
   return (
     <>
       {prompted && <SharedSplitNotice shared={shared} onAccept={openShared} onDecline={close} />}
+      {friendsOnline > 0 && (
+        <p className="mb-6 flex items-center gap-2 rounded-2xl border border-accent/30 bg-accent-soft/60 px-4 py-3 text-sm">
+          <HeartHandshake className="h-4 w-4 shrink-0 text-accent-text" />
+          Расчёт общий с друзьями ({friendsOnline} онлайн): изменения синхронизируются сами
+        </p>
+      )}
       <div className="split-layout">
         {/* Участники */}
         <Card className="area-parts">
@@ -139,7 +99,7 @@ export default function BillSplitter() {
             title="Участники"
             subtitle={members.length ? `${members.length} чел. — делите расходы вместе` : 'Кто делит чеки?'}
           />
-          <form onSubmit={addMember} className="flex gap-2">
+          <form onSubmit={submitMember} className="flex gap-2">
             <input
               value={name}
               onChange={(event) => {

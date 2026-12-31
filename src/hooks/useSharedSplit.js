@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react'
+import { inviteCode } from '../utils/friends'
 import { decodeSplit } from '../utils/splitShare'
 import { readStorage, STORAGE_KEYS } from '../utils/storage'
+
+/** Ссылки нашего приложения живут в хеше: #split=... — расчёт, #room=... — приглашение в комнату */
+const OUR_HASH = /^#(split|room)=/
+
+/** Убирает наш хеш из адресной строки, чтобы ссылка не срабатывала повторно при обновлении */
+function clearHash() {
+  if (typeof window !== 'undefined' && OUR_HASH.test(window.location.hash)) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+}
 
 /**
  * Расчёт, пришедший по ссылке вида .../#split=...
@@ -17,9 +28,22 @@ export function getSharedSplit() {
 /** Убрать ссылку из адресной строки и забыть её: расчёт либо применили, либо отклонили */
 export function dismissSharedSplit() {
   cached = null
-  if (typeof window !== 'undefined' && window.location.hash) {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  clearHash()
+}
+
+let inviteCached // то же самое для приглашения в комнату друзей
+
+export function getRoomInvite() {
+  if (inviteCached === undefined) {
+    inviteCached = inviteCode(typeof window === 'undefined' ? '' : window.location.hash)
   }
+  return inviteCached
+}
+
+/** Приглашение прочитано: убираем из адреса, чтобы не предлагать войти снова при каждом обновлении */
+export function dismissRoomInvite() {
+  inviteCached = null
+  clearHash()
 }
 
 /**
@@ -28,11 +52,11 @@ export function dismissSharedSplit() {
  */
 export function useSharedSplitNavigation() {
   useEffect(() => {
-    const reloadOnSharedLink = (event) => {
-      if (event.newURL.includes('#split=')) window.location.reload()
+    const reloadOnOurLink = (event) => {
+      if (OUR_HASH.test(new URL(event.newURL).hash)) window.location.reload()
     }
-    window.addEventListener('hashchange', reloadOnSharedLink)
-    return () => window.removeEventListener('hashchange', reloadOnSharedLink)
+    window.addEventListener('hashchange', reloadOnOurLink)
+    return () => window.removeEventListener('hashchange', reloadOnOurLink)
   }, [])
 }
 

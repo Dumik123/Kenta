@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import AmbientSound from './components/AmbientSound'
 import BillSplitter from './components/BillSplitter'
+import Friends from './components/Friends'
 import Header from './components/Header'
 import { TABS } from './components/tabs'
 import Settings from './components/Settings'
 import Stats from './components/Stats'
 import Tasks from './components/Tasks'
 import Timer from './components/Timer'
+import { useFriendsRoom } from './hooks/useFriendsRoom'
 import { usePersistentState } from './hooks/usePersistentState'
-import { getSharedSplit, useSharedSplitNavigation } from './hooks/useSharedSplit'
+import { useSplitState } from './hooks/useSplitState'
+import { dismissRoomInvite, getRoomInvite, getSharedSplit, useSharedSplitNavigation } from './hooks/useSharedSplit'
 import { normalizeHex } from './utils/color'
+import { generateRoomCode, sanitizeName } from './utils/friends'
 import { uid } from './utils/helpers'
 import { DEFAULT_POMODORO, missedFocusSession, sanitizePomodoro } from './utils/pomodoro'
 import { recordFocus, sanitizeStats } from './utils/stats'
@@ -27,6 +31,9 @@ import {
 const oneOf = (allowed, fallback) => (value) => (allowed.includes(value) ? value : fallback)
 
 const TAB_IDS = TABS.map((tab) => tab.id)
+
+/** Вкладка, которую просят открыть ссылки из хеша: #split=… — сплиттер, #room=… — друзья */
+const linkedTab = () => (getSharedSplit() ? 'split' : getRoomInvite() ? 'friends' : null)
 
 /** Применяет тему к <html>: все цвета темы — это CSS-переменные, их и пишем инлайн-стилем */
 function applyThemeVars(applied) {
@@ -51,9 +58,11 @@ export default function App() {
     typeof value === 'string' ? value : DEFAULT_THEME_ID,
   )
   const [accent, setAccent] = usePersistentState(STORAGE_KEYS.accent, null, normalizeHex)
-  // Открыли ссылку на расчёт — показываем сплиттер, а не последнюю вкладку
-  const [tab, setTab] = usePersistentState(STORAGE_KEYS.tab, 'focus', (saved) =>
-    getSharedSplit() ? 'split' : oneOf(TAB_IDS, 'focus')(saved),
+  // Открыли ссылку — показываем то, что в ней, а не последнюю вкладку
+  const [tab, setTab] = usePersistentState(
+    STORAGE_KEYS.tab,
+    'focus',
+    (saved) => linkedTab() ?? oneOf(TAB_IDS, 'focus')(saved),
   )
   // Тема, которую сейчас правят в редакторе: показываем её вместо выбранной, но никуда не запоминаем
   const [draft, setDraft] = useState(null)
@@ -66,6 +75,22 @@ export default function App() {
     const missed = missedFocusSession(readStorage(STORAGE_KEYS.timer), pomodoro)
     return missed ? recordFocus(sanitizeStats(saved), missed.dateKey, missed.minutes) : sanitizeStats(saved)
   })
+
+  // Расчёт чеков и комната друзей живут здесь: в комнате расчёт общий, и сплиттеру, и комнате нужны одни данные.
+  // Приглашение из ссылки уже прочитано (useFriendsRoom) — убираем его из адреса, чтобы не предлагать снова
+  const split = useSplitState()
+  const [profile, setProfile] = usePersistentState(STORAGE_KEYS.profile, '', sanitizeName)
+  const [timerActivity, setTimerActivity] = useState(null)
+  const room = useFriendsRoom({
+    name: profile,
+    timer: timerActivity,
+    stats,
+    split,
+    onMergedSplit: split.applyMerged,
+  })
+  useEffect(() => {
+    if (getRoomInvite()) dismissRoomInvite()
+  }, [])
 
   const themes = useMemo(
     () => [...BUILTIN_THEMES, ...customThemes.map((item) => ({ ...item, custom: true }))],
@@ -125,14 +150,36 @@ export default function App() {
             // На телефоне порядок такой: таймер, задачи, статистика.
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:grid-rows-[auto_1fr] lg:items-start">
               <div className="space-y-6">
-                <Timer pomodoro={pomodoro} stats={stats} notify={notify} onFocusCompleted={onFocusCompleted} />
+                <Timer
+                  pomodoro={pomodoro}
+                  stats={stats}
+                  notify={notify}
+                  onFocusCompleted={onFocusCompleted}
+                  onTimerActivity={setTimerActivity}
+                />
                 <AmbientSound />
               </div>
               <Tasks className="lg:row-span-2" />
               <Stats stats={stats} />
             </div>
           )}
-          {tab === 'split' && <BillSplitter />}
+          {tab === 'split' && (
+            <BillSplitter
+              members={split.members}
+              expenses={split.expenses}
+              actions={split}
+              share={split.share}
+              friendsOnline={room.status === 'online' ? room.friends.length : 0}
+            />
+          )}
+          {tab === 'friends' && (
+            <Friends
+              room={room}
+              name={profile}
+              onNameChange={setProfile}
+              onCreate={() => room.join(generateRoomCode())}
+            />
+          )}
           {tab === 'settings' && (
             <Settings
               theme={theme}

@@ -7,6 +7,7 @@ export default function Header({ tab, onTabChange }) {
     0,
     TABS.findIndex((t) => t.id === tab),
   )
+  const columns = TABS.length
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-bg/80 backdrop-blur-xl transition-colors duration-300">
@@ -21,16 +22,17 @@ export default function Header({ tab, onTabChange }) {
           </span>
         </div>
 
-        {/* Вкладки с плавающим индикатором */}
+        {/* Вкладки с плавающим индикатором; ширина одной вкладки — от их количества */}
         <nav
           role="tablist"
           aria-label="Разделы приложения"
-          className="relative grid w-full grid-cols-3 rounded-2xl border border-line bg-surface/80 p-1 lg:w-fit"
+          className="relative grid rounded-2xl border border-line bg-surface/80 p-1 lg:w-fit"
+          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
           <span
             aria-hidden
-            className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-xl bg-accent-soft ring-1 ring-accent/40 transition-transform duration-300 ease-out"
-            style={{ transform: `translateX(${activeIndex * 100}%)` }}
+            className="absolute inset-y-1 left-1 rounded-xl bg-accent-soft ring-1 ring-accent/40 transition-transform duration-300 ease-out"
+            style={{ width: `calc((100% - 0.5rem) / ${columns})`, transform: `translateX(${activeIndex * 100}%)` }}
           />
           {TABS.map(({ id, label, short, icon: Icon }) => {
             const active = id === tab
@@ -41,7 +43,7 @@ export default function Header({ tab, onTabChange }) {
                 type="button"
                 aria-selected={active}
                 onClick={() => onTabChange(id)}
-                className={`relative z-10 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold transition-colors duration-200 lg:w-52 ${focusRing} ${
+                className={`relative z-10 flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold transition-colors duration-200 lg:w-48 ${focusRing} ${
                   active ? 'text-fg' : 'text-muted hover:text-fg'
                 }`}
               >
