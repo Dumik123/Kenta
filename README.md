@@ -26,6 +26,14 @@ npm run preview
 npm test
 ```
 
+Все проверки разом — линтер, форматирование, тесты и сборка (то же самое CI гоняет на каждый pull request):
+
+```bash
+npm run check
+```
+
+Если `format:check` ругается, всё починит `npm run format`.
+
 ## Разделы
 
 - **Фокус и Задачи** — таймер Помодоро (25/5 мин, старт / пауза / сброс, пробел — старт/пауза),
@@ -50,6 +58,8 @@ src/
     SplitResults.jsx  — блок «кто кому должен»
     Settings.jsx      — настройки
     ui.jsx            — общие UI-примитивы
+    styles.js         — общие строки классов (кольцо фокуса, поле ввода)
+    tabs.js           — список вкладок
   hooks/
     usePersistentState.js — состояние с сохранением в localStorage
     useAmbientSound.js    — состояние фонового звука
@@ -59,4 +69,5 @@ src/
     storage.js        — работа с localStorage
     audio.js          — синтез звука (Web Audio API)
     helpers.js        — форматирование и мелкие утилиты
+    helpers.test.js   — тесты утилит (node:test)
 ```
