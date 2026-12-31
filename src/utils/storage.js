@@ -40,6 +40,27 @@ export function writeStorage(key, value) {
   }
 }
 
+/** Все данные приложения одним объектом: { tasks: [...], members: [...], ... }. Пустые ключи пропускает */
+export function readAllStorage() {
+  const values = {}
+  for (const [name, key] of Object.entries(STORAGE_KEYS)) {
+    try {
+      const raw = localStorage.getItem(key)
+      if (raw !== null) values[name] = JSON.parse(raw)
+    } catch {
+      /* битый ключ просто не попадёт в копию */
+    }
+  }
+  return values
+}
+
+/** Пишет значения по именам ключей: { tasks: [...], theme: 'dark' } */
+export function writeAllStorage(values) {
+  for (const [name, value] of Object.entries(values)) {
+    if (name in STORAGE_KEYS) writeStorage(STORAGE_KEYS[name], value)
+  }
+}
+
 export function clearAllData() {
   try {
     Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key))

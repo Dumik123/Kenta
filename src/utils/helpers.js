@@ -130,6 +130,18 @@ export async function copyText(text) {
   }
 }
 
+/** Предлагает браузеру сохранить текст как файл */
+export function downloadFile(filename, text, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}
+
 /** Готовый текст итогов для отправки в Telegram */
 export function buildSettlementMessage(result) {
   const lines = ['🧾 SquadHub — расчёт по чекам', '']
