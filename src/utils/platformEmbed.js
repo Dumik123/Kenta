@@ -151,15 +151,25 @@ export function fallbackTitle(parsed) {
   return 'Трек'
 }
 
+/** Акцент текущей темы сайта (цвет кнопок, ссылок) — для окрашивания встроенных плееров */
+export function siteAccent() {
+  if (typeof window === 'undefined') return ''
+  return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+}
+
 /**
  * Адрес плеера для запуска по клику: добавляет автозапуск, чтобы после нажатия
  * «Слушать» трек начинал играть сам, а не ждал второго клика внутри плеера площадки.
  * Spotify автозапуск не разрешает — там запускать нужно внутри его плеера.
+ * SoundCloud красится в акцент темы сайта, чтобы плеер не выбивался из оформления.
  */
-export function withAutoplay(embedUrl, platform) {
+export function withAutoplay(embedUrl, platform, accent = '') {
   if (!embedUrl) return ''
   if (platform === 'youtube') return `${embedUrl}&autoplay=1&playsinline=1`
-  if (platform === 'soundcloud') return `${embedUrl}&auto_play=true`
+  if (platform === 'soundcloud') {
+    const color = /^#[0-9a-f]{6}$/i.test(accent) ? `&theme_color=${accent.slice(1)}` : ''
+    return `${embedUrl}&auto_play=true${color}`
+  }
   return embedUrl
 }
 

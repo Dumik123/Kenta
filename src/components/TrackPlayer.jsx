@@ -22,6 +22,7 @@ import {
   requestEmbedPlay,
   requestEmbedSkip,
   setEmbedVolume,
+  siteAccent,
   withAutoplay,
 } from '../utils/platformEmbed'
 import { currentLineIndex, parseLyrics } from '../utils/lrc'
@@ -237,7 +238,7 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
             <iframe
               ref={iframeRef}
               key={track.embedUrl}
-              src={withAutoplay(track.embedUrl, track.platform)}
+              src={withAutoplay(track.embedUrl, track.platform, siteAccent())}
               title={`Плеер ${PLATFORM_LABELS[track.platform]}: ${track.title}`}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen

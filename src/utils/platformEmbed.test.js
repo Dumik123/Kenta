@@ -144,3 +144,10 @@ test('setEmbedVolume: отправляет шкалу 0…100, обрезает 
   assert.equal(setEmbedVolume(iframe, 'spotify', 0.5), false)
   assert.equal(setEmbedVolume(null, 'youtube', 0.5), false)
 })
+
+test('withAutoplay: SoundCloud красится в акцент темы, мусорный цвет игнорируется', () => {
+  const embed = 'https://w.soundcloud.com/player/?url=x'
+  assert.equal(withAutoplay(embed, 'soundcloud', '#22c55e'), `${embed}&auto_play=true&theme_color=22c55e`)
+  assert.equal(withAutoplay(embed, 'soundcloud', 'red'), `${embed}&auto_play=true`)
+  assert.equal(withAutoplay('https://x', 'youtube', '#22c55e'), 'https://x&autoplay=1&playsinline=1')
+})
