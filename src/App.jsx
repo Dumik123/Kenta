@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import AmbientSound from './components/AmbientSound'
 import BillSplitter from './components/BillSplitter'
 import Header from './components/Header'
 import { TABS } from './components/tabs'
 import Settings from './components/Settings'
+import Stats from './components/Stats'
 import Tasks from './components/Tasks'
 import Timer from './components/Timer'
 import { usePersistentState } from './hooks/usePersistentState'
 import { normalizeHex } from './utils/color'
 import { uid } from './utils/helpers'
-import { STORAGE_KEYS, writeStorage } from './utils/storage'
+import { DEFAULT_POMODORO, missedFocusSession, sanitizePomodoro } from './utils/pomodoro'
+import { recordFocus, sanitizeStats } from './utils/stats'
+import { readStorage, STORAGE_KEYS, writeStorage } from './utils/storage'
 import {
   BUILTIN_THEMES,
   DEFAULT_THEME_ID,
@@ -50,6 +53,15 @@ export default function App() {
   // Тема, которую сейчас правят в редакторе: показываем её вместо выбранной, но никуда не запоминаем
   const [draft, setDraft] = useState(null)
 
+  const [pomodoro, setPomodoro] = usePersistentState(STORAGE_KEYS.pomodoro, DEFAULT_POMODORO, sanitizePomodoro)
+  const [notify, setNotify] = usePersistentState(STORAGE_KEYS.notify, false, (value) => value === true)
+  // При загрузке досчитываем фокус-сессию, которая завершилась, пока вкладка была закрыта:
+  // таймер в хранилище ещё стоит на фокусе с моментом завершения в прошлом
+  const [stats, setStats] = usePersistentState(STORAGE_KEYS.stats, {}, (saved) => {
+    const missed = missedFocusSession(readStorage(STORAGE_KEYS.timer), pomodoro)
+    return missed ? recordFocus(sanitizeStats(saved), missed.dateKey, missed.minutes) : sanitizeStats(saved)
+  })
+
   const themes = useMemo(
     () => [...BUILTIN_THEMES, ...customThemes.map((item) => ({ ...item, custom: true }))],
     [customThemes],
@@ -72,6 +84,11 @@ export default function App() {
     setDraft(null)
     setTab(id)
   }
+
+  const onFocusCompleted = useCallback(
+    (dateKey, minutes) => setStats((current) => recordFocus(current, dateKey, minutes)),
+    [setStats],
+  )
 
   const saveTheme = ({ id, name, colors }) => {
     const saved = { id: id ?? uid(), name: name.trim(), colors }
@@ -99,12 +116,15 @@ export default function App() {
       <main className="relative mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
         <div key={tab} className="animate-fade-up">
           {tab === 'focus' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:items-start">
+            // На десктопе: таймер и звук слева, статистика под ними, задачи справа во всю высоту.
+            // На телефоне порядок такой: таймер, задачи, статистика.
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:grid-rows-[auto_1fr] lg:items-start">
               <div className="space-y-6">
-                <Timer />
+                <Timer pomodoro={pomodoro} stats={stats} notify={notify} onFocusCompleted={onFocusCompleted} />
                 <AmbientSound />
               </div>
-              <Tasks />
+              <Tasks className="lg:row-span-2" />
+              <Stats stats={stats} />
             </div>
           )}
           {tab === 'split' && <BillSplitter />}
@@ -119,6 +139,10 @@ export default function App() {
               onDraftChange={setDraft}
               onSaveTheme={saveTheme}
               onDeleteTheme={deleteTheme}
+              pomodoro={pomodoro}
+              onPomodoroChange={setPomodoro}
+              notify={notify}
+              onNotifyChange={setNotify}
             />
           )}
         </div>

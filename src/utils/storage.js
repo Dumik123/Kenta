@@ -5,6 +5,9 @@ export const STORAGE_KEYS = {
   customThemes: 'squadhub:customThemes',
   tab: 'squadhub:tab',
   timer: 'squadhub:timer',
+  pomodoro: 'squadhub:pomodoro', // длительности фокуса и перерывов
+  stats: 'squadhub:stats', // фокус-сессии по дням
+  notify: 'squadhub:notify', // уведомления о конце сессии
   tasks: 'squadhub:tasks',
   members: 'squadhub:members',
   expenses: 'squadhub:expenses',

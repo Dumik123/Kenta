@@ -24,7 +24,7 @@ function sanitizeTasks(list) {
     }))
 }
 
-export default function Tasks() {
+export default function Tasks({ className = '' }) {
   const [tasks, setTasks] = usePersistentState(STORAGE_KEYS.tasks, [], sanitizeTasks)
   const [text, setText] = useState('')
   const [filter, setFilter] = useState('all')
@@ -53,7 +53,7 @@ export default function Tasks() {
   const clearDone = () => setTasks((list) => list.filter((task) => !task.done))
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader
         icon={ListChecks}
         title="Задачи"

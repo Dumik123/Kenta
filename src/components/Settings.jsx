@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import {
+  AlarmClock,
+  Bell,
   Check,
   Database,
   Flower2,
@@ -13,15 +15,27 @@ import {
   Sunset,
   Waves,
 } from 'lucide-react'
+import { pluralRu } from '../utils/helpers'
+import { notificationPermission, requestNotifications } from '../utils/notifications'
+import { FOCUS_OPTIONS, LONG_BREAK_OPTIONS, LONG_EVERY_OPTIONS, SHORT_BREAK_OPTIONS } from '../utils/pomodoro'
 import { clearAllData, readStorage, STORAGE_KEYS } from '../utils/storage'
 import { ACCENTS, BASE_COLOR_KEYS, MAX_CUSTOM_THEMES } from '../utils/themes'
 import ColorPicker from './ColorPicker'
 import ThemeEditor from './ThemeEditor'
 import ThemePreview from './ThemePreview'
 import { focusRing } from './styles'
-import { Button, Card, CardHeader, ConfirmButton } from './ui'
+import { Button, Card, CardHeader, ConfirmButton, Field, Select } from './ui'
 
 const THEME_ICONS = { dark: Moon, neon: Sparkles, ocean: Waves, sunset: Sunset, light: Sun, sakura: Flower2 }
+
+const MINUTE = ['минута', 'минуты', 'минут']
+const SESSION_OF = ['сессии', 'сессий', 'сессий'] // «длинный перерыв после 4 сессий»
+const NOTIFICATION_HINTS = {
+  unsupported: 'Этот браузер не умеет показывать уведомления',
+  denied: 'Уведомления запрещены в настройках браузера',
+  default: 'При включении браузер спросит разрешение — один раз',
+  granted: 'Придут, если вкладка свёрнута',
+}
 
 const RAINBOW = 'bg-[conic-gradient(#f87171,#facc15,#4ade80,#38bdf8,#a78bfa,#f472b6,#f87171)]'
 const SWATCH_RING = 'ring-2 ring-fg ring-offset-2 ring-offset-surface'
@@ -62,6 +76,27 @@ function Swatch({ name, color, rainbow = false, icon: Icon, selected, onSelect, 
   )
 }
 
+/** Переключатель «вкл/выкл» */
+function Switch({ on, label, disabled = false, onToggle }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onToggle}
+      className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing} ${
+        on ? 'bg-accent' : 'bg-line'
+      }`}
+    >
+      <span
+        className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all duration-200 ${on ? 'left-6' : 'left-1'}`}
+      />
+    </button>
+  )
+}
+
 export default function Settings({
   theme,
   themes,
@@ -72,8 +107,26 @@ export default function Settings({
   onDraftChange,
   onSaveTheme,
   onDeleteTheme,
+  pomodoro,
+  onPomodoroChange,
+  notify,
+  onNotifyChange,
 }) {
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [permission, setPermission] = useState(notificationPermission)
+
+  const notificationsOn = notify && permission === 'granted'
+
+  // Разрешение браузер даёт только по действию пользователя — поэтому спрашиваем здесь, в клике
+  const toggleNotifications = async () => {
+    if (notificationsOn) {
+      onNotifyChange(false)
+      return
+    }
+    const result = await requestNotifications()
+    setPermission(result)
+    onNotifyChange(result === 'granted')
+  }
 
   const summary = [
     { label: 'задач', value: countStored(STORAGE_KEYS.tasks) },
@@ -198,6 +251,82 @@ export default function Settings({
           />
         </div>
         {pickerOpen && <ColorPicker className="mt-4" value={accent ?? nativeAccent} onChange={onAccentChange} />}
+      </Card>
+
+      <Card>
+        <CardHeader icon={AlarmClock} title="Помодоро" subtitle="Длительности и длинный перерыв" />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Фокус" htmlFor="pomodoro-focus">
+            <Select
+              id="pomodoro-focus"
+              value={pomodoro.focus}
+              onChange={(event) => onPomodoroChange({ ...pomodoro, focus: Number(event.target.value) })}
+            >
+              {FOCUS_OPTIONS.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes} {pluralRu(minutes, MINUTE)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Перерыв" htmlFor="pomodoro-break">
+            <Select
+              id="pomodoro-break"
+              value={pomodoro.shortBreak}
+              onChange={(event) => onPomodoroChange({ ...pomodoro, shortBreak: Number(event.target.value) })}
+            >
+              {SHORT_BREAK_OPTIONS.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes} {pluralRu(minutes, MINUTE)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Длинный перерыв" htmlFor="pomodoro-long">
+            <Select
+              id="pomodoro-long"
+              value={pomodoro.longBreak}
+              onChange={(event) => onPomodoroChange({ ...pomodoro, longBreak: Number(event.target.value) })}
+            >
+              {LONG_BREAK_OPTIONS.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes} {pluralRu(minutes, MINUTE)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Длинный перерыв — после" htmlFor="pomodoro-every">
+            <Select
+              id="pomodoro-every"
+              value={pomodoro.longEvery}
+              onChange={(event) => onPomodoroChange({ ...pomodoro, longEvery: Number(event.target.value) })}
+            >
+              {LONG_EVERY_OPTIONS.map((count) => (
+                <option key={count} value={count}>
+                  {count} {pluralRu(count, SESSION_OF)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+
+        <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl border border-line bg-surface-2/60 p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
+              <Bell className="h-5 w-5" strokeWidth={2.2} />
+            </span>
+            <div>
+              <p className="font-semibold">Уведомления в конце сессии</p>
+              <p className="text-sm text-muted">{NOTIFICATION_HINTS[permission]}</p>
+            </div>
+          </div>
+          <Switch
+            on={notificationsOn}
+            label="Уведомления в конце сессии"
+            disabled={permission === 'unsupported'}
+            onToggle={toggleNotifications}
+          />
+        </div>
       </Card>
 
       <Card>
