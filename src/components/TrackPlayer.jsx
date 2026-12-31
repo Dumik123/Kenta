@@ -126,9 +126,9 @@ function VolumeControl({ iframeRef, platform, active }) {
 function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyricsOpen }) {
   const iframeRef = useRef(null)
   const volumeSupported = track.platform === 'youtube' || track.platform === 'soundcloud'
-  const notes = playlist ? EMBED_NOTES.soundcloudPlaylist : EMBED_NOTES[track.platform]
   // В плейлисте SoundCloud треков много внутри одного плеера: листаем их и показываем список плеера целиком
   const playlist = isPlaylistEmbed(track)
+  const notes = playlist ? EMBED_NOTES.soundcloudPlaylist : EMBED_NOTES[track.platform]
   const skipInPlaylist = (direction) => requestEmbedSkip(iframeRef.current, track.platform, direction)
   const heightClass =
     track.platform === 'youtube'
