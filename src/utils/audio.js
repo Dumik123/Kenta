@@ -254,6 +254,11 @@ export function setAmbientVolume(next) {
   if (master && context) master.gain.setTargetAtTime(volume, context.currentTime, 0.05)
 }
 
+/** Общая громкость фонового звука (ей же пользуется плеер треков) */
+export function getVolume() {
+  return volume
+}
+
 export function stopAmbient() {
   const { nodes, timers } = active
   active = { nodes: [], timers: [] }

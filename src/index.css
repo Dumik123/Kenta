@@ -169,6 +169,38 @@
       grid-area: expenses;
     }
   }
+
+  /* Ползунок перемотки в плеере: прогресс задаётся инлайном через linear-gradient */
+  .seek-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 6px;
+    border-radius: 9999px;
+    outline: none;
+    cursor: pointer;
+  }
+  .seek-range:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .seek-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border: none;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--glow);
+  }
+  .seek-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: none;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--glow);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

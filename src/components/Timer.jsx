@@ -1,18 +1,21 @@
 import { useEffect, useRef } from 'react'
-import { Coffee, Keyboard, Pause, Play, RotateCcw, Sparkles, Target } from 'lucide-react'
+import { Coffee, Keyboard, Pause, Play, RotateCcw, Settings2, Sparkles, Target } from 'lucide-react'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { playChime, unlockAudio } from '../utils/audio'
-import { clamp, formatTime } from '../utils/helpers'
+import { clamp, formatTime, plural } from '../utils/helpers'
 import { STORAGE_KEYS } from '../utils/storage'
 import { Button, Card, CardHeader, focusRing } from './ui'
 
-export const DURATIONS = { focus: 25 * 60, break: 5 * 60 }
+export const DEFAULT_DURATIONS = { focus: 25, break: 5 }
+
+const DEFAULT_SECONDS = { focus: DEFAULT_DURATIONS.focus * 60, break: DEFAULT_DURATIONS.break * 60 }
 
 const MODES = [
-  { id: 'focus', label: 'Фокус', minutes: 25, icon: Target },
-  { id: 'break', label: 'Перерыв', minutes: 5, icon: Coffee },
+  { id: 'focus', label: 'Фокус', icon: Target },
+  { id: 'break', label: 'Перерыв', icon: Coffee },
 ]
 
+const MINUTE_FORMS = ['минута', 'минуты', 'минут']
 const RADIUS = 46
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
@@ -24,36 +27,47 @@ function normalizeSessions(sessions) {
   return { date: todayKey(), count: 0 }
 }
 
-function createTimerState() {
-  return { mode: 'focus', remaining: DURATIONS.focus, endsAt: null, sessions: normalizeSessions(null) }
+function createTimerState(mode = 'focus', seconds = DEFAULT_SECONDS[mode]) {
+  return { mode, total: seconds, remaining: seconds, endsAt: null, sessions: normalizeSessions(null) }
 }
 
 /** Восстанавливает таймер после перезагрузки страницы */
 function normalizeTimer(saved) {
-  if (!saved || typeof saved !== 'object' || !(saved.mode in DURATIONS)) return createTimerState()
+  if (!saved || typeof saved !== 'object' || !(saved.mode in DEFAULT_SECONDS)) return createTimerState()
   let { mode } = saved
-  let remaining = clamp(Number(saved.remaining) || DURATIONS[mode], 0, DURATIONS[mode])
+  // total — длительность сессии на момент её запуска (настройки могли уже измениться)
+  let total = Number(saved.total) > 0 ? Number(saved.total) : DEFAULT_SECONDS[mode]
+  let remaining = clamp(Number(saved.remaining) || total, 0, total)
   let sessions = normalizeSessions(saved.sessions)
 
   if (saved.endsAt !== null && saved.endsAt !== undefined) {
-    // Таймер тикал, пока вкладка была закрыта — досчитываем от момента завершения
-    remaining = Math.max(0, Math.ceil((saved.endsAt - Date.now()) / 1000))
+    if (saved.endsAt > Date.now()) {
+      // Таймер ещё идёт (запущен, например, в другой вкладке) — не сбиваем его
+      return { mode, total, remaining: Math.ceil((saved.endsAt - Date.now()) / 1000), endsAt: saved.endsAt, sessions }
+    }
+    // Таймер тикал, пока вкладка была закрыта — и закончился без нас
+    remaining = 0
   }
   if (remaining <= 0) {
     // Интервал закончился без нас — переключаемся на следующий
     if (mode === 'focus') sessions = { ...sessions, count: sessions.count + 1 }
     mode = mode === 'focus' ? 'break' : 'focus'
-    remaining = DURATIONS[mode]
+    total = DEFAULT_SECONDS[mode]
+    remaining = total
   }
-  return { mode, remaining, endsAt: null, sessions }
+  return { mode, total, remaining, endsAt: null, sessions }
 }
 
-export default function Timer() {
+/**
+ * Таймер Помодоро.
+ * @param {{ focus: number, break: number }} durations — длительности в минутах из настроек
+ */
+export default function Timer({ durations, onOpenSettings }) {
   const [state, setState] = usePersistentState(STORAGE_KEYS.timer, createTimerState(), normalizeTimer)
-  const { mode, remaining, endsAt, sessions } = state
+  const { mode, total, remaining, endsAt, sessions } = state
   const running = endsAt !== null
-  const total = DURATIONS[mode]
   const currentMode = MODES.find((m) => m.id === mode)
+  const seconds = { focus: durations.focus * 60, break: durations.break * 60 }
 
   // Тики считаем от реального времени (endsAt), а не декрементом — таймер не «уплывает»
   useEffect(() => {
@@ -76,13 +90,24 @@ export default function Timer() {
       const today = normalizeSessions(s.sessions)
       return {
         mode: nextMode,
-        remaining: DURATIONS[nextMode],
+        total: seconds[nextMode],
+        remaining: seconds[nextMode],
         endsAt: null,
         sessions: mode === 'focus' ? { ...today, count: today.count + 1 } : today,
       }
     })
     playChime()
   }, [running, remaining, mode, setState])
+
+  // Настройки длительности изменились: если таймер сейчас не идёт, показываем новое время.
+  // Идущую сессию не трогаем — она закончится по своему расписанию
+  useEffect(() => {
+    setState((s) => {
+      const target = seconds[s.mode]
+      if (s.endsAt !== null || s.total === target) return s
+      return { ...s, total: target, remaining: target }
+    })
+  }, [durations, setState])
 
   const toggleRunning = () => {
     if (running) {
@@ -91,16 +116,16 @@ export default function Timer() {
     }
     unlockAudio()
     setState((s) => {
-      const seconds = s.remaining > 0 ? s.remaining : DURATIONS[s.mode]
-      return { ...s, remaining: seconds, endsAt: Date.now() + seconds * 1000 }
+      const left = s.remaining > 0 ? s.remaining : s.total
+      return { ...s, remaining: left, endsAt: Date.now() + left * 1000 }
     })
   }
 
-  const reset = () => setState((s) => ({ ...s, remaining: DURATIONS[s.mode], endsAt: null }))
+  const reset = () => setState((s) => ({ ...s, total: seconds[s.mode], remaining: seconds[s.mode], endsAt: null }))
 
   const switchMode = (nextMode) => {
     if (nextMode === mode) return
-    setState((s) => ({ ...s, mode: nextMode, remaining: DURATIONS[nextMode], endsAt: null }))
+    setState((s) => ({ ...s, mode: nextMode, total: seconds[nextMode], remaining: seconds[nextMode], endsAt: null }))
   }
 
   // Пробел — старт/пауза (когда фокус не в поле ввода или на кнопке)
@@ -134,11 +159,23 @@ export default function Timer() {
 
   return (
     <Card>
-      <CardHeader icon={Target} title="Таймер Помодоро" subtitle="25 минут фокуса — 5 минут перерыва" />
+      <CardHeader
+        icon={Target}
+        title="Таймер Помодоро"
+        subtitle={`${durations.focus} ${plural(durations.focus, MINUTE_FORMS)} фокуса — ${durations.break} ${plural(durations.break, MINUTE_FORMS)} перерыва`}
+        aside={
+          onOpenSettings && (
+            <Button size="sm" variant="ghost" onClick={onOpenSettings} aria-label="Настроить длительность">
+              <Settings2 className="h-4 w-4" />
+              <span className="hidden sm:inline">Свое время</span>
+            </Button>
+          )
+        }
+      />
 
       {/* Переключатель режима */}
       <div className="mx-auto mb-6 flex w-fit rounded-full border border-line bg-surface-2 p-1">
-        {MODES.map(({ id, label, minutes, icon: Icon }) => {
+        {MODES.map(({ id, label, icon: Icon }) => {
           const active = id === mode
           return (
             <button
@@ -151,7 +188,7 @@ export default function Timer() {
               }`}
             >
               <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
-              {label} · {minutes} мин
+              {label} · {durations[id]} мин
             </button>
           )
         })}

@@ -2,9 +2,12 @@ export const STORAGE_KEYS = {
   theme: 'squadhub:theme',
   tab: 'squadhub:tab',
   timer: 'squadhub:timer',
+  durations: 'squadhub:durations',
   tasks: 'squadhub:tasks',
   members: 'squadhub:members',
   expenses: 'squadhub:expenses',
+  tracks: 'squadhub:tracks',
+  player: 'squadhub:player',
 }
 
 /**

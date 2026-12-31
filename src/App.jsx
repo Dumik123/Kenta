@@ -1,11 +1,13 @@
 import { useEffect } from 'react'
 import AmbientSound from './components/AmbientSound'
 import BillSplitter from './components/BillSplitter'
+import ErrorBoundary from './components/ErrorBoundary'
 import Header, { TABS } from './components/Header'
 import Settings from './components/Settings'
 import Tasks from './components/Tasks'
-import Timer from './components/Timer'
+import Timer, { DEFAULT_DURATIONS } from './components/Timer'
 import { usePersistentState } from './hooks/usePersistentState'
+import { clamp } from './utils/helpers'
 import { STORAGE_KEYS } from './utils/storage'
 
 const THEME_COLORS = { dark: '#0a0b0d', neon: '#06060a', light: '#f3f4f6' }
@@ -14,6 +16,15 @@ const THEME_COLORS = { dark: '#0a0b0d', neon: '#06060a', light: '#f3f4f6' }
 const oneOf = (allowed, fallback) => (value) => (allowed.includes(value) ? value : fallback)
 
 const TAB_IDS = TABS.map((tab) => tab.id)
+
+/** Длительности таймера: целые минуты в разумных пределах */
+const normalizeDurations = (value) =>
+  value && typeof value === 'object'
+    ? {
+        focus: clamp(Math.round(Number(value.focus)) || DEFAULT_DURATIONS.focus, 1, 180),
+        break: clamp(Math.round(Number(value.break)) || DEFAULT_DURATIONS.break, 1, 60),
+      }
+    : { ...DEFAULT_DURATIONS }
 
 function Background() {
   return (
@@ -31,6 +42,11 @@ export default function App() {
     oneOf(['dark', 'neon', 'light'], 'dark'),
   )
   const [tab, setTab] = usePersistentState(STORAGE_KEYS.tab, 'focus', oneOf(TAB_IDS, 'focus'))
+  const [durations, setDurations] = usePersistentState(
+    STORAGE_KEYS.durations,
+    { ...DEFAULT_DURATIONS },
+    normalizeDurations,
+  )
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -45,16 +61,30 @@ export default function App() {
       <main className="relative mx-auto w-full max-w-6xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
         <div key={tab} className="animate-fade-up">
           {tab === 'focus' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:items-start">
-              <div className="space-y-6">
-                <Timer />
-                <AmbientSound />
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:items-start">
+                <ErrorBoundary>
+                  <Timer durations={durations} onOpenSettings={() => setTab('settings')} />
+                </ErrorBoundary>
+                <ErrorBoundary>
+                  <Tasks />
+                </ErrorBoundary>
               </div>
-              <Tasks />
+              <ErrorBoundary>
+                <AmbientSound />
+              </ErrorBoundary>
             </div>
           )}
-          {tab === 'split' && <BillSplitter />}
-          {tab === 'settings' && <Settings theme={theme} onThemeChange={setTheme} />}
+          {tab === 'split' && (
+            <ErrorBoundary>
+              <BillSplitter />
+            </ErrorBoundary>
+          )}
+          {tab === 'settings' && (
+            <ErrorBoundary>
+              <Settings theme={theme} onThemeChange={setTheme} durations={durations} onDurationsChange={setDurations} />
+            </ErrorBoundary>
+          )}
         </div>
       </main>
     </div>

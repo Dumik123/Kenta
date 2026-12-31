@@ -21,6 +21,24 @@ export function formatTime(totalSeconds) {
   return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
 }
 
+/** 65 → "1:05" (для плеера) */
+export function formatClock(totalSeconds) {
+  const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0))
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  return `${minutes}:${String(rest).padStart(2, '0')}`
+}
+
+/** Русская форма слова после числительного: plural(3, ['минута', 'минуты', 'минут']) → 'минуты' */
+export function plural(count, forms) {
+  const n = Math.abs(Number(count)) % 100
+  const n1 = n % 10
+  if (n > 10 && n < 20) return forms[2]
+  if (n1 > 1 && n1 < 5) return forms[1]
+  if (n1 === 1) return forms[0]
+  return forms[2]
+}
+
 /** "анна петрова" → "АП", "Борис" → "Б" */
 export function getInitials(name) {
   const parts = String(name || '')

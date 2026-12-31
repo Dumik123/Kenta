@@ -1,5 +1,7 @@
-import { CloudRain, Headphones, Music, Volume2, VolumeX, Waves } from 'lucide-react'
+import { CloudRain, Headphones, ListMusic, Music, Volume2, VolumeX, Waves } from 'lucide-react'
 import { useAmbientSound } from '../hooks/useAmbientSound'
+import TrackList from './TrackList'
+import TrackPlayer from './TrackPlayer'
 import { Card, focusRing } from './ui'
 
 const SOUNDS = [
@@ -22,19 +24,19 @@ function EqualizerBars() {
   )
 }
 
-/** Компактная панель фонового звука для фокусировки */
+/** Панель звука: синтезированные фоны + плеер своих треков */
 export default function AmbientSound() {
   const { kind, volume, toggle, setVolume } = useAmbientSound()
 
   return (
-    <Card className="p-5">
+    <Card>
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
           <Headphones className="h-5 w-5" strokeWidth={2.2} />
         </span>
         <div>
           <h2 className="text-lg font-bold tracking-tight">Фоновый звук</h2>
-          <p className="text-xs text-muted">Генерируется прямо в браузере</p>
+          <p className="text-xs text-muted">Дождь, шум и лоу-фай генерируются прямо в браузере</p>
         </div>
       </div>
 
@@ -74,10 +76,26 @@ export default function AmbientSound() {
           step="0.01"
           value={volume}
           onChange={(event) => setVolume(Number(event.target.value))}
-          aria-label="Громкость фонового звука"
+          aria-label="Громкость звука"
           className="w-full cursor-pointer accent-accent"
         />
         <span className="w-10 text-right text-sm tabular-nums text-muted">{Math.round(volume * 100)}%</span>
+      </div>
+
+      {/* Свои треки */}
+      <div className="my-6 border-t border-line" />
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
+          <ListMusic className="h-5 w-5" strokeWidth={2.2} />
+        </span>
+        <div>
+          <h2 className="text-lg font-bold tracking-tight">Мои треки</h2>
+          <p className="text-xs text-muted">Своя музыка с обложкой, перемоткой и текстом песни</p>
+        </div>
+      </div>
+      <div className="mt-4 space-y-4">
+        <TrackPlayer />
+        <TrackList />
       </div>
     </Card>
   )
