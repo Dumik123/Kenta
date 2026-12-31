@@ -11,20 +11,15 @@
     />
     <title>SquadHub</title>
     <script>
-      // Применяем сохранённые тему и акцент до первой отрисовки страницы, чтобы не было «мигания».
-      // Полный набор оттенков акцента (текст на кнопке и т.п.) досчитает React — здесь хватит основных.
+      // Применяем сохранённые цвета темы до первой отрисовки страницы, чтобы не было «мигания».
+      // Набор CSS-переменных записывает App (src/utils/themes.js) — здесь просто раскладываем его на <html>.
       try {
+        var saved = JSON.parse(localStorage.getItem('squadhub:themeVars'))
         var root = document.documentElement
-        var savedTheme = JSON.parse(localStorage.getItem('squadhub:theme'))
-        if (typeof savedTheme === 'string' && /^[a-z-]{2,20}$/.test(savedTheme)) root.dataset.theme = savedTheme
-        var savedAccent = JSON.parse(localStorage.getItem('squadhub:accent'))
-        if (typeof savedAccent === 'string' && /^#[0-9a-f]{6}$/.test(savedAccent)) {
-          var n = parseInt(savedAccent.slice(1), 16)
-          var rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(' ')
-          root.style.setProperty('--accent', savedAccent)
-          root.style.setProperty('--accent-text', savedAccent)
-          root.style.setProperty('--accent-soft', 'rgb(' + rgb + ' / 0.14)')
-          root.style.setProperty('--glow', 'rgb(' + rgb + ' / 0.4)')
+        if (saved && typeof saved.vars === 'object') {
+          root.style.colorScheme = saved.colorScheme === 'light' ? 'light' : 'dark'
+          for (var name in saved.vars)
+            if (typeof saved.vars[name] === 'string') root.style.setProperty(name, saved.vars[name])
         }
       } catch (e) {}
     </script>

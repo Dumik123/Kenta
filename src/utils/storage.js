@@ -1,6 +1,8 @@
 export const STORAGE_KEYS = {
   theme: 'squadhub:theme',
   accent: 'squadhub:accent',
+  themeVars: 'squadhub:themeVars', // готовые CSS-переменные текущей темы — для стартового скрипта в index.html
+  customThemes: 'squadhub:customThemes',
   tab: 'squadhub:tab',
   timer: 'squadhub:timer',
   tasks: 'squadhub:tasks',

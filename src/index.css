@@ -56,9 +56,11 @@
   --color-danger: var(--danger);
 }
 
-/* Дарк: графит и неоново-зелёный */
-:root,
-[data-theme='dark'] {
+/*
+ * Стартовые значения для самого первого кадра — пока JS ещё не выполнился (цвета темы Дарк).
+ * Настоящие темы лежат в src/utils/themes.js: App превращает их в CSS-переменные и пишет инлайн-стилем на <html>.
+ */
+:root {
   color-scheme: dark;
   --bg: #0a0b0d;
   --surface: #121418;
@@ -72,91 +74,6 @@
   --accent-soft: rgb(62 240 138 / 0.14);
   --glow: rgb(62 240 138 / 0.4);
   --danger: #ff5d73;
-}
-
-/* Неон: глубокий чёрный и неоново-фиолетовый */
-[data-theme='neon'] {
-  color-scheme: dark;
-  --bg: #06060a;
-  --surface: #0e0e16;
-  --surface-2: #171723;
-  --line: #262638;
-  --fg: #efecff;
-  --muted: #8f8ba8;
-  --accent: #b98cff;
-  --accent-fg: #150a2e;
-  --accent-text: #c4a6ff;
-  --accent-soft: rgb(185 140 255 / 0.16);
-  --glow: rgb(185 140 255 / 0.6);
-  --danger: #ff4d8d;
-}
-
-/* Светлая: светло-серый и изумрудный */
-[data-theme='light'] {
-  color-scheme: light;
-  --bg: #f3f4f6;
-  --surface: #ffffff;
-  --surface-2: #eef0f3;
-  --line: #e0e3e8;
-  --fg: #121417;
-  --muted: #6b7280;
-  --accent: #059669;
-  --accent-fg: #ffffff;
-  --accent-text: #047857;
-  --accent-soft: rgb(5 150 105 / 0.12);
-  --glow: rgb(5 150 105 / 0.3);
-  --danger: #e11d48;
-}
-
-/* Океан: глубокий синий и небесно-голубой */
-[data-theme='ocean'] {
-  color-scheme: dark;
-  --bg: #06121f;
-  --surface: #0d1b2e;
-  --surface-2: #14263d;
-  --line: #1f3550;
-  --fg: #e6eef8;
-  --muted: #8a9bb0;
-  --accent: #38bdf8;
-  --accent-fg: #04223a;
-  --accent-text: #7dd3fc;
-  --accent-soft: rgb(56 189 248 / 0.14);
-  --glow: rgb(56 189 248 / 0.45);
-  --danger: #ff5d73;
-}
-
-/* Закат: тёплая ночь и оранжевый */
-[data-theme='sunset'] {
-  color-scheme: dark;
-  --bg: #150d12;
-  --surface: #1f1319;
-  --surface-2: #2b1a22;
-  --line: #3d2630;
-  --fg: #f6ecef;
-  --muted: #a3909a;
-  --accent: #fb923c;
-  --accent-fg: #3a1a05;
-  --accent-text: #fdba74;
-  --accent-soft: rgb(251 146 60 / 0.15);
-  --glow: rgb(251 146 60 / 0.45);
-  --danger: #ff4d6d;
-}
-
-/* Сакура: нежно-розовая и малиновый */
-[data-theme='sakura'] {
-  color-scheme: light;
-  --bg: #fdf2f6;
-  --surface: #ffffff;
-  --surface-2: #f7e8ee;
-  --line: #ecd6df;
-  --fg: #2b1a23;
-  --muted: #7b6672;
-  --accent: #f43f5e;
-  --accent-fg: #ffffff;
-  --accent-text: #be123c;
-  --accent-soft: rgb(244 63 94 / 0.12);
-  --glow: rgb(244 63 94 / 0.3);
-  --danger: #e11d48;
 }
 
 @layer base {
