@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { readStorage, writeStorage } from '../utils/storage'
 
 /**
@@ -22,16 +22,19 @@ export function usePersistentState(key, initialValue, normalize) {
     writeStorage(key, value)
   }, [key, value])
 
+  // Синхронизация с другими вкладками: useEffectEvent всегда видит актуальные key и normalize,
+  // поэтому слушателя не нужно перевешивать
+  const syncFromStorage = useEffectEvent((event) => {
+    if (event.key !== key) return
+    const next = event.newValue === null ? initialValue : readStorage(key, initialValue, normalize)
+    lastSerialized.current = JSON.stringify(next)
+    // Значение могло прийти в другой «обёртке», но быть тем же — тогда не перерисовываем
+    setValue((current) => (JSON.stringify(current) === lastSerialized.current ? current : next))
+  })
+
   useEffect(() => {
-    const sync = (event) => {
-      if (event.key !== key) return
-      const next = event.newValue === null ? initialValue : readStorage(key, initialValue, normalize)
-      lastSerialized.current = JSON.stringify(next)
-      // Значение могло прийти в другом «обёртывании», но быть тем же — тогда не перерисовываем
-      setValue((current) => (JSON.stringify(current) === lastSerialized.current ? current : next))
-    }
-    window.addEventListener('storage', sync)
-    return () => window.removeEventListener('storage', sync)
+    window.addEventListener('storage', syncFromStorage)
+    return () => window.removeEventListener('storage', syncFromStorage)
   }, [key])
 
   return [value, setValue]

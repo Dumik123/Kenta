@@ -66,12 +66,17 @@ test('buildEmbedUrl: официальный плеер и autoplay', () => {
     'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&autoplay=1',
   )
 
-  const sc = new URL(buildEmbedUrl({ platform: 'soundcloud', url: 'https://soundcloud.com/forss/flickermood' }, { autoplay: true }))
+  const sc = new URL(
+    buildEmbedUrl({ platform: 'soundcloud', url: 'https://soundcloud.com/forss/flickermood' }, { autoplay: true }),
+  )
   assert.equal(sc.origin + sc.pathname, 'https://w.soundcloud.com/player/')
   assert.equal(sc.searchParams.get('url'), 'https://soundcloud.com/forss/flickermood')
   assert.equal(sc.searchParams.get('auto_play'), 'true')
 
-  assert.equal(buildEmbedUrl({ platform: 'spotify', type: 'track', id: '4cOdK2wGLETKBW3PvgPWqT' }), 'https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT')
+  assert.equal(
+    buildEmbedUrl({ platform: 'spotify', type: 'track', id: '4cOdK2wGLETKBW3PvgPWqT' }),
+    'https://open.spotify.com/embed/track/4cOdK2wGLETKBW3PvgPWqT',
+  )
   assert.equal(buildEmbedUrl(null), '')
 })
 
@@ -80,8 +85,14 @@ test('withAutoplay: YouTube и SoundCloud запускаются сами, Spoti
     withAutoplay('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0', 'youtube'),
     'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&autoplay=1&playsinline=1',
   )
-  assert.equal(withAutoplay('https://w.soundcloud.com/player/?url=x', 'soundcloud'), 'https://w.soundcloud.com/player/?url=x&auto_play=true')
-  assert.equal(withAutoplay('https://open.spotify.com/embed/track/abc', 'spotify'), 'https://open.spotify.com/embed/track/abc')
+  assert.equal(
+    withAutoplay('https://w.soundcloud.com/player/?url=x', 'soundcloud'),
+    'https://w.soundcloud.com/player/?url=x&auto_play=true',
+  )
+  assert.equal(
+    withAutoplay('https://open.spotify.com/embed/track/abc', 'spotify'),
+    'https://open.spotify.com/embed/track/abc',
+  )
   assert.equal(withAutoplay('', 'youtube'), '')
 })
 

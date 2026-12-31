@@ -1,24 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Check, Plus, Receipt } from 'lucide-react'
 import { parseAmount } from '../utils/helpers'
-import { Avatar, Button, Card, CardHeader, Field, Select, focusRing, inputClass } from './ui'
+import { focusRing, inputClass } from './styles'
+import { Avatar, Button, Card, CardHeader, Field, Select } from './ui'
 
 export default function ExpenseForm({ members, onAdd }) {
-  const [payerId, setPayerId] = useState(() => members[0]?.id ?? '')
+  // Запоминаем только выбор пользователя, остальное выводим из members прямо при рендере:
+  // тогда удалённый участник исчезает сам, а новый автоматически попадает в долю
+  const [chosenPayerId, setPayerId] = useState('')
+  const [excludedIds, setExcludedIds] = useState([])
   const [amount, setAmount] = useState('')
   const [description, setDescription] = useState('')
-  const [participants, setParticipants] = useState(() => members.map((m) => m.id))
   const [touched, setTouched] = useState(false)
-  const previousIdsRef = useRef(members.map((m) => m.id))
 
-  // Следим за списком участников: удалённых убираем, новых выбираем автоматически
-  useEffect(() => {
-    const ids = members.map((m) => m.id)
-    const added = ids.filter((id) => !previousIdsRef.current.includes(id))
-    previousIdsRef.current = ids
-    setPayerId((current) => (ids.includes(current) ? current : (ids[0] ?? '')))
-    setParticipants((current) => [...current.filter((id) => ids.includes(id)), ...added])
-  }, [members])
+  const memberIds = members.map((m) => m.id)
+  const payerId = memberIds.includes(chosenPayerId) ? chosenPayerId : (members[0]?.id ?? '')
+  const participants = memberIds.filter((id) => !excludedIds.includes(id))
 
   const parsedAmount = parseAmount(amount)
   const errors = {
@@ -29,7 +26,7 @@ export default function ExpenseForm({ members, onAdd }) {
   const isValid = !errors.payer && !errors.amount && !errors.participants
 
   const toggleParticipant = (id) =>
-    setParticipants((current) => (current.includes(id) ? current.filter((p) => p !== id) : [...current, id]))
+    setExcludedIds((current) => (current.includes(id) ? current.filter((p) => p !== id) : [...current, id]))
 
   const submit = (event) => {
     event.preventDefault()
@@ -139,12 +136,17 @@ export default function ExpenseForm({ members, onAdd }) {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => setParticipants(members.map((m) => m.id))}
+                  onClick={() => setExcludedIds([])}
                   disabled={participants.length === members.length}
                 >
                   Все
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setParticipants([])} disabled={participants.length === 0}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setExcludedIds(memberIds)}
+                  disabled={participants.length === 0}
+                >
                   Сбросить
                 </Button>
               </div>

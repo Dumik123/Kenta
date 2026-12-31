@@ -3,12 +3,15 @@ import { Check, Link, ListMusic, LoaderCircle, Pause, Pencil, Play, Plus, Upload
 import { useTrackLibrary } from '../hooks/useTrackLibrary'
 import { useTrackPlayer } from '../hooks/useTrackPlayer'
 import { PLATFORM_LABELS } from '../utils/platformEmbed'
-import { Button, ConfirmButton, Cover, EmptyState, Field, inputClass } from './ui'
+import { inputClass } from './styles'
+import { Button, ConfirmButton, Cover, EmptyState, Field } from './ui'
 
 const ERROR_MESSAGES = {
   INVALID_URL: 'Введите ссылку, начинающуюся с http:// или https://',
-  YANDEX: 'Ссылки на Яндекс Музыку не воспроизводятся — сервис закрыт для сторонних приложений. Поддерживаются SoundCloud, YouTube, Spotify и прямые ссылки на аудиофайлы.',
-  UNSUPPORTED_PLATFORM: 'Эта площадка не открывает свой плеер для сторонних приложений. Поддерживаются YouTube, SoundCloud, Spotify и прямые ссылки на аудиофайлы.',
+  YANDEX:
+    'Ссылки на Яндекс Музыку не воспроизводятся — сервис закрыт для сторонних приложений. Поддерживаются SoundCloud, YouTube, Spotify и прямые ссылки на аудиофайлы.',
+  UNSUPPORTED_PLATFORM:
+    'Эта площадка не открывает свой плеер для сторонних приложений. Поддерживаются YouTube, SoundCloud, Spotify и прямые ссылки на аудиофайлы.',
   UNLOADABLE: 'По этой ссылке не удалось загрузить аудио. Нужна прямая ссылка на файл (mp3, m4a…), а не на страницу.',
   TIMEOUT: 'Сервер слишком долго не отвечает',
   NOT_AUDIO: 'Это не аудиофайл',
@@ -33,13 +36,29 @@ function TrackEditForm({ track, onSave, onCancel }) {
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Название" htmlFor={`${id}-title`}>
-          <input id={`${id}-title`} value={title} onChange={(event) => setTitle(event.target.value)} className={inputClass} maxLength={120} />
+          <input
+            id={`${id}-title`}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            className={inputClass}
+            maxLength={120}
+          />
         </Field>
         <Field label="Исполнитель" htmlFor={`${id}-artist`}>
-          <input id={`${id}-artist`} value={artist} onChange={(event) => setArtist(event.target.value)} className={inputClass} maxLength={120} />
+          <input
+            id={`${id}-artist`}
+            value={artist}
+            onChange={(event) => setArtist(event.target.value)}
+            className={inputClass}
+            maxLength={120}
+          />
         </Field>
       </div>
-      <Field label="Ссылка на обложку" htmlFor={`${id}-cover`} hint="Прямая ссылка на картинку — заменит обложку из файла">
+      <Field
+        label="Ссылка на обложку"
+        htmlFor={`${id}-cover`}
+        hint="Прямая ссылка на картинку — заменит обложку из файла"
+      >
         <input
           id={`${id}-cover`}
           value={coverUrl}
@@ -163,12 +182,20 @@ export default function TrackList() {
         ) : (
           <div className="mt-3 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line p-5 text-center">
             <Upload className="h-6 w-6 text-muted" />
-            <p className="text-sm text-muted">MP3, M4A, OGG, WAV, FLAC — название, обложка и текст подтянутся из файла</p>
+            <p className="text-sm text-muted">
+              MP3, M4A, OGG, WAV, FLAC — название, обложка и текст подтянутся из файла
+            </p>
             <Button variant="ghost" onClick={() => fileInput.current?.click()} disabled={busy}>
               {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
               Выбрать файл
             </Button>
-            <input ref={fileInput} type="file" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" hidden onChange={onFile} />
+            <input
+              ref={fileInput}
+              type="file"
+              accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac"
+              hidden
+              onChange={onFile}
+            />
           </div>
         )}
 
@@ -178,8 +205,8 @@ export default function TrackList() {
           </p>
         )}
         <p className="mt-2 text-xs text-muted">
-          SoundCloud играет сразу внутри приложения. YouTube и Spotify — в своём встроенном плеере
-          (YouTube может потребовать вход в Google). Файлы и прямые ссылки на mp3 получают полный плеер с перемоткой.
+          SoundCloud играет сразу внутри приложения. YouTube и Spotify — в своём встроенном плеере (YouTube может
+          потребовать вход в Google). Файлы и прямые ссылки на mp3 получают полный плеер с перемоткой.
         </p>
       </div>
 
@@ -219,7 +246,11 @@ export default function TrackList() {
                       aria-label={active && player.playing ? `Пауза: ${track.title}` : `Играть: ${track.title}`}
                       className="group relative cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                     >
-                      <Cover src={sources.coverUrl || sources.coverBlob} alt="" className="h-12 w-12 transition-transform group-hover:scale-105" />
+                      <Cover
+                        src={sources.coverUrl || sources.coverBlob}
+                        alt=""
+                        className="h-12 w-12 transition-transform group-hover:scale-105"
+                      />
                       <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/45 text-white">
                         {active && (player.playing || player.embedPlaying) ? (
                           <Pause className="h-5 w-5" fill="currentColor" />
@@ -239,7 +270,13 @@ export default function TrackList() {
                         )}
                       </p>
                     </div>
-                    <Button variant="ghost" size="iconSm" shape="round" onClick={() => setEditingId(track.id)} aria-label={`Изменить трек: ${track.title}`}>
+                    <Button
+                      variant="ghost"
+                      size="iconSm"
+                      shape="round"
+                      onClick={() => setEditingId(track.id)}
+                      aria-label={`Изменить трек: ${track.title}`}
+                    >
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <ConfirmButton onConfirm={() => removeTrack(track.id)} title={`Удалить трек: ${track.title}`} />

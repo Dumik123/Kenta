@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { currentLineIndex, parseLyrics } from './lrc.js'
-import { formatClock, plural } from './helpers.js'
+import { formatClock, pluralRu } from './helpers.js'
 
 test('LRC: метки времени, несколько меток в строке, сортировка и метаданные', () => {
   const text = '[ar:Артист]\n[ti:Песня]\n[00:10.50] Вторая\n[00:01.00] Первая\n[00:20][00:40] Повтор'
@@ -48,15 +48,15 @@ test('currentLineIndex находит текущую строку', () => {
   assert.equal(currentLineIndex([], 10), -1)
 })
 
-test('plural: русские формы', () => {
+test('pluralRu: русские формы', () => {
   const forms = ['минута', 'минуты', 'минут']
-  assert.equal(plural(1, forms), 'минута')
-  assert.equal(plural(2, forms), 'минуты')
-  assert.equal(plural(5, forms), 'минут')
-  assert.equal(plural(11, forms), 'минут')
-  assert.equal(plural(21, forms), 'минута')
-  assert.equal(plural(22, forms), 'минуты')
-  assert.equal(plural(100, forms), 'минут')
+  assert.equal(pluralRu(1, forms), 'минута')
+  assert.equal(pluralRu(2, forms), 'минуты')
+  assert.equal(pluralRu(5, forms), 'минут')
+  assert.equal(pluralRu(11, forms), 'минут')
+  assert.equal(pluralRu(21, forms), 'минута')
+  assert.equal(pluralRu(22, forms), 'минуты')
+  assert.equal(pluralRu(100, forms), 'минут')
 })
 
 test('formatClock', () => {

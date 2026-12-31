@@ -26,8 +26,10 @@ function decodeText(bytes, encoding) {
     }
     if (encoding === 1) {
       // UTF-16 с BOM
-      if (bytes[0] === 0xff && bytes[1] === 0xfe) return stripNulls(new TextDecoder('utf-16le').decode(bytes.subarray(2)))
-      if (bytes[0] === 0xfe && bytes[1] === 0xff) return stripNulls(new TextDecoder('utf-16be').decode(bytes.subarray(2)))
+      if (bytes[0] === 0xff && bytes[1] === 0xfe)
+        return stripNulls(new TextDecoder('utf-16le').decode(bytes.subarray(2)))
+      if (bytes[0] === 0xfe && bytes[1] === 0xff)
+        return stripNulls(new TextDecoder('utf-16be').decode(bytes.subarray(2)))
       return stripNulls(new TextDecoder('utf-16le').decode(bytes))
     }
     if (encoding === 2) return stripNulls(new TextDecoder('utf-16be').decode(bytes))
@@ -225,7 +227,9 @@ export async function readTagsFromUrl(url) {
   const head = new Uint8Array(await headResponse.arrayBuffer())
   const tagLength = id3TagLength(head)
   if (!tagLength) return {}
-  const bodyResponse = await fetch(url, { headers: { Range: `bytes=0-${Math.min(tagLength, MAX_REMOTE_TAG_BYTES) - 1}` } })
+  const bodyResponse = await fetch(url, {
+    headers: { Range: `bytes=0-${Math.min(tagLength, MAX_REMOTE_TAG_BYTES) - 1}` },
+  })
   if (!bodyResponse.ok && bodyResponse.status !== 206) return {}
   return parseID3(await bodyResponse.arrayBuffer())
 }

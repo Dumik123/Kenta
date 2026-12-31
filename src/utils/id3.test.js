@@ -60,7 +60,11 @@ test('encoding 0 с байтами UTF-8 читается как UTF-8', () => {
 
 test('обложка с описанием в UTF-16 и padding из нулей в конце тега', () => {
   const apic = [1, ...latin1('image/png'), 0, 3, ...BOM_LE, ...utf16le('Обложка'), 0, 0, ...IMAGE_BYTES]
-  const buffer = tag(3, [frameV23('APIC', apic), frameV23('TIT2', [3, ...utf8('С обложкой')])], [0, 0, 0, 0, 0, 0, 0, 0])
+  const buffer = tag(
+    3,
+    [frameV23('APIC', apic), frameV23('TIT2', [3, ...utf8('С обложкой')])],
+    [0, 0, 0, 0, 0, 0, 0, 0],
+  )
   const result = parseID3(buffer)
   assert.equal(result.title, 'С обложкой')
   assert.equal(result.picture.size, IMAGE_BYTES.length)

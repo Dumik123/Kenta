@@ -1,9 +1,10 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --font-sans: "Inter", "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",
-    "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --font-sans:
+    'Inter', 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji',
+    'Segoe UI Emoji', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
 
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pop: pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -55,9 +56,11 @@
   --color-danger: var(--danger);
 }
 
-/* Дарк: графит и неоново-зелёный */
-:root,
-[data-theme="dark"] {
+/*
+ * Стартовые значения для самого первого кадра — пока JS ещё не выполнился (цвета темы Дарк).
+ * Настоящие темы лежат в src/utils/themes.js: App превращает их в CSS-переменные и пишет инлайн-стилем на <html>.
+ */
+:root {
   color-scheme: dark;
   --bg: #0a0b0d;
   --surface: #121418;
@@ -71,40 +74,6 @@
   --accent-soft: rgb(62 240 138 / 0.14);
   --glow: rgb(62 240 138 / 0.4);
   --danger: #ff5d73;
-}
-
-/* Неон: глубокий чёрный и неоново-фиолетовый */
-[data-theme="neon"] {
-  color-scheme: dark;
-  --bg: #06060a;
-  --surface: #0e0e16;
-  --surface-2: #171723;
-  --line: #262638;
-  --fg: #efecff;
-  --muted: #8f8ba8;
-  --accent: #b98cff;
-  --accent-fg: #150a2e;
-  --accent-text: #c4a6ff;
-  --accent-soft: rgb(185 140 255 / 0.16);
-  --glow: rgb(185 140 255 / 0.6);
-  --danger: #ff4d8d;
-}
-
-/* Светлая: светло-серый и изумрудный */
-[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f3f4f6;
-  --surface: #ffffff;
-  --surface-2: #eef0f3;
-  --line: #e0e3e8;
-  --fg: #121417;
-  --muted: #6b7280;
-  --accent: #059669;
-  --accent-fg: #ffffff;
-  --accent-text: #047857;
-  --accent-soft: rgb(5 150 105 / 0.12);
-  --glow: rgb(5 150 105 / 0.3);
-  --danger: #e11d48;
 }
 
 @layer base {
@@ -128,8 +97,8 @@
   ::selection {
     background-color: var(--accent-soft);
   }
-  input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
@@ -152,9 +121,9 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       grid-template-rows: auto auto 1fr;
       grid-template-areas:
-        "parts results"
-        "form results"
-        "expenses results";
+        'parts results'
+        'form results'
+        'expenses results';
     }
     .area-parts {
       grid-area: parts;

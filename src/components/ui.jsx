@@ -1,15 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, Music2, Trash2 } from 'lucide-react'
-import { avatarColor, clamp, getInitials } from '../utils/helpers'
-
-export const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70'
-
-export const inputClass = [
-  'h-12 w-full rounded-xl border border-line bg-surface-2 px-4 text-base text-fg',
-  'placeholder:text-muted/70 transition-[border-color,box-shadow] duration-200',
-  'focus:border-accent focus:ring-4 focus:ring-accent/15',
-  focusRing,
-].join(' ')
+import { avatarColor, getInitials } from '../utils/helpers'
+import { focusRing, inputClass } from './styles'
 
 export function Card({ className = '', children, ...props }) {
   return (
@@ -59,87 +51,6 @@ export function Avatar({ name, seed, size = 'md', className = '' }) {
   )
 }
 
-const BUTTON_VARIANTS = {
-  primary: 'bg-accent text-accent-fg shadow-[0_0_28px_-6px_var(--glow)] hover:brightness-110',
-  ghost: 'border border-line bg-surface-2 text-fg hover:border-muted hover:bg-line/50',
-  danger: 'bg-danger/10 text-danger hover:bg-danger/20',
-}
-
-const BUTTON_SIZES = {
-  sm: 'h-9 px-3 text-sm',
-  md: 'h-11 px-5 text-base',
-  lg: 'h-13 px-5 text-lg sm:px-7',
-  icon: 'h-10 w-10 p-0',
-  iconSm: 'h-9 w-9 p-0',
-}
-
-export function Button({ variant = 'primary', size = 'md', shape = 'square', className = '', type = 'button', ...props }) {
-  return (
-    <button
-      type={type}
-      className={`inline-flex cursor-pointer items-center justify-center gap-2 font-semibold transition-all duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 ${focusRing} ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${
-        shape === 'round' ? 'rounded-full' : 'rounded-xl'
-      } ${className}`}
-      {...props}
-    />
-  )
-}
-
-/** Счётчик с кнопками «−» / «+» и полем ввода */
-export function NumberStepper({ value, min = 1, max = 60, step = 1, onChange, label }) {
-  const [text, setText] = useState(String(value))
-
-  useEffect(() => {
-    setText(String(value))
-  }, [value])
-
-  const commit = (raw) => {
-    const parsed = Number(raw)
-    if (raw.trim() !== '' && Number.isFinite(parsed)) onChange(clamp(Math.round(parsed), min, max))
-    else setText(String(value))
-  }
-
-  const stepButton =
-    'flex h-full w-11 cursor-pointer items-center justify-center text-2xl font-semibold text-muted transition-colors hover:bg-line/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-30'
-
-  return (
-    <div className="inline-flex h-12 items-center overflow-hidden rounded-xl border border-line bg-surface-2 transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
-      <button
-        type="button"
-        aria-label={`Уменьшить: ${label}`}
-        disabled={value <= min}
-        onClick={() => onChange(Math.max(min, value - step))}
-        className={stepButton}
-      >
-        −
-      </button>
-      <input
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        value={text}
-        aria-label={label}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={(event) => commit(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') commit(event.currentTarget.value)
-        }}
-        className="h-full w-14 appearance-none bg-transparent text-center text-lg font-bold tabular-nums text-fg outline-none"
-      />
-      <button
-        type="button"
-        aria-label={`Увеличить: ${label}`}
-        disabled={value >= max}
-        onClick={() => onChange(Math.min(max, value + step))}
-        className={stepButton}
-      >
-        +
-      </button>
-    </div>
-  )
-}
-
 /** Обложка трека: картинка или заглушка с нотой */
 export function Cover({ src, alt = '', className = '' }) {
   return (
@@ -152,6 +63,38 @@ export function Cover({ src, alt = '', className = '' }) {
         <Music2 className="h-1/2 w-1/2 text-muted" strokeWidth={1.8} />
       )}
     </span>
+  )
+}
+
+const BUTTON_VARIANTS = {
+  primary: 'bg-accent text-accent-fg shadow-[0_0_28px_-6px_var(--glow)] hover:brightness-110',
+  ghost: 'border border-line bg-surface-2 text-fg hover:border-muted hover:bg-line/50',
+  danger: 'bg-danger/10 text-danger hover:bg-danger/20',
+}
+
+const BUTTON_SIZES = {
+  sm: 'h-9 px-3 text-sm',
+  md: 'h-11 px-5 text-base',
+  lg: 'h-13 px-5 text-lg sm:px-7',
+  iconSm: 'h-9 w-9 p-0',
+}
+
+export function Button({
+  variant = 'primary',
+  size = 'md',
+  shape = 'square',
+  className = '',
+  type = 'button',
+  ...props
+}) {
+  return (
+    <button
+      type={type}
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 font-semibold transition-all duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 ${focusRing} ${BUTTON_VARIANTS[variant]} ${BUTTON_SIZES[size]} ${
+        shape === 'round' ? 'rounded-full' : 'rounded-xl'
+      } ${className}`}
+      {...props}
+    />
   )
 }
 

@@ -3,7 +3,8 @@ import { Check, ListChecks, Plus, Trash2 } from 'lucide-react'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { uid } from '../utils/helpers'
 import { STORAGE_KEYS } from '../utils/storage'
-import { Button, Card, CardHeader, ConfirmButton, EmptyState, inputClass, focusRing } from './ui'
+import { focusRing, inputClass } from './styles'
+import { Button, Card, CardHeader, ConfirmButton, EmptyState } from './ui'
 
 const FILTERS = [
   { id: 'all', label: 'Все' },
@@ -23,7 +24,7 @@ function sanitizeTasks(list) {
     }))
 }
 
-export default function Tasks() {
+export default function Tasks({ className = '' }) {
   const [tasks, setTasks] = usePersistentState(STORAGE_KEYS.tasks, [], sanitizeTasks)
   const [text, setText] = useState('')
   const [filter, setFilter] = useState('all')
@@ -52,15 +53,11 @@ export default function Tasks() {
   const clearDone = () => setTasks((list) => list.filter((task) => !task.done))
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader
         icon={ListChecks}
         title="Задачи"
-        subtitle={
-          tasks.length
-            ? `Выполнено ${doneCount} из ${tasks.length}`
-            : 'Сначала главное — остальное потом'
-        }
+        subtitle={tasks.length ? `Выполнено ${doneCount} из ${tasks.length}` : 'Сначала главное — остальное потом'}
         aside={
           doneCount > 0 ? (
             <Button size="sm" variant="ghost" onClick={clearDone}>

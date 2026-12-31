@@ -2,7 +2,13 @@ import { useSyncExternalStore } from 'react'
 import { deleteBlob, getBlob, putBlob } from '../utils/blobStore'
 import { uid } from '../utils/helpers'
 import { readTagsFromFile, readTagsFromUrl } from '../utils/id3'
-import { buildEmbedUrl, fetchEmbedMetadata, fallbackTitle, KNOWN_CLOSED_HOSTS, parsePlatformUrl } from '../utils/platformEmbed'
+import {
+  buildEmbedUrl,
+  fetchEmbedMetadata,
+  fallbackTitle,
+  KNOWN_CLOSED_HOSTS,
+  parsePlatformUrl,
+} from '../utils/platformEmbed'
 import { readStorage, writeStorage, STORAGE_KEYS } from '../utils/storage'
 import { setLibrary } from './useTrackPlayer'
 
@@ -126,7 +132,8 @@ function commit(track, media) {
 }
 
 /** Добавляет трек по прямой ссылке на аудиофайл. Бросает Error с кодом: INVALID_URL, YANDEX, UNLOADABLE, TIMEOUT */
-async function addFromUrl({ url, title = '', artist = '' }) {  const trimmed = url.trim()
+async function addFromUrl({ url, title = '', artist = '' }) {
+  const trimmed = url.trim()
   if (!/^https?:\/\/\S+$/i.test(trimmed)) throw new Error('INVALID_URL')
   if (isYandexMusic(trimmed)) throw new Error('YANDEX')
   await probeAudio(trimmed)
@@ -235,7 +242,10 @@ function removeTrack(id) {
   if (media?.coverBlob.startsWith('blob:')) URL.revokeObjectURL(media.coverBlob)
   if (track?.fileId) deleteBlob(track.fileId).catch(() => {})
   if (track?.coverFileId) deleteBlob(track.coverFileId).catch(() => {})
-  state = { tracks: state.tracks.filter((t) => t.id !== id), media: Object.fromEntries(Object.entries(state.media).filter(([key]) => key !== id)) }
+  state = {
+    tracks: state.tracks.filter((t) => t.id !== id),
+    media: Object.fromEntries(Object.entries(state.media).filter(([key]) => key !== id)),
+  }
   persist()
   emit()
 }

@@ -2,7 +2,8 @@ import { CloudRain, Headphones, ListMusic, Music, Volume2, VolumeX, Waves } from
 import { useAmbientSound } from '../hooks/useAmbientSound'
 import TrackList from './TrackList'
 import TrackPlayer from './TrackPlayer'
-import { Card, focusRing } from './ui'
+import { focusRing } from './styles'
+import { Card } from './ui'
 
 const SOUNDS = [
   { id: 'rain', label: 'Дождь', icon: CloudRain },

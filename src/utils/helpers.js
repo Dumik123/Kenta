@@ -29,14 +29,30 @@ export function formatClock(totalSeconds) {
   return `${minutes}:${String(rest).padStart(2, '0')}`
 }
 
-/** Русская форма слова после числительного: plural(3, ['минута', 'минуты', 'минут']) → 'минуты' */
-export function plural(count, forms) {
-  const n = Math.abs(Number(count)) % 100
-  const n1 = n % 10
-  if (n > 10 && n < 20) return forms[2]
-  if (n1 > 1 && n1 < 5) return forms[1]
-  if (n1 === 1) return forms[0]
-  return forms[2]
+/** 1 минута, 2 минуты, 5 минут, 21 минута: pluralRu(n, ['минута', 'минуты', 'минут']) */
+export function pluralRu(count, [one, few, many]) {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}
+
+/** 45 → "45 мин", 90 → "1 ч 30 мин", 120 → "2 ч" */
+export function formatMinutes(totalMinutes) {
+  const minutes = Math.max(0, Math.round(totalMinutes))
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (hours === 0) return `${rest} мин`
+  return rest === 0 ? `${hours} ч` : `${hours} ч ${rest} мин`
+}
+
+/**
+ * Дата вида YYYY-MM-DD по местному времени.
+ * toISOString() не подходит: он даёт UTC-день, и «сегодня» сбрасывается не в полночь.
+ */
+export function localDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
 /** "анна петрова" → "АП", "Борис" → "Б" */
@@ -120,6 +136,18 @@ export async function copyText(text) {
   } catch {
     return false
   }
+}
+
+/** Предлагает браузеру сохранить текст как файл */
+export function downloadFile(filename, text, type = 'application/json') {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
 }
 
 /** Готовый текст итогов для отправки в Telegram */

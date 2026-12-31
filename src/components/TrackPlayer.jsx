@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { MicVocal, Pause, Play, Repeat, Repeat1, RotateCcw, RotateCw, SkipBack, SkipForward, Square, Volume2 } from 'lucide-react'
+import {
+  MicVocal,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  RotateCcw,
+  RotateCw,
+  SkipBack,
+  SkipForward,
+  Square,
+  Volume2,
+} from 'lucide-react'
 import { useAmbientSound } from '../hooks/useAmbientSound'
 import { useTrackLibrary } from '../hooks/useTrackLibrary'
 import { useTrackPlayer } from '../hooks/useTrackPlayer'
@@ -15,16 +27,22 @@ const SKIP_SECONDS = 15
 /** Честные подсказки: у каждой площадки свои ограничения на встроенный плеер */
 const EMBED_NOTES = {
   youtube: {
-    paused: 'Нажмите «Слушать» — трек заиграет прямо здесь, в плеере YouTube. YouTube пропускает встроенное воспроизведение только после входа в аккаунт Google в этом браузере; иначе показывает «Sign in to confirm you\'re not a bot» или «Video unavailable».',
-    playing: 'Играет внутри приложения. Если плеер показывает «Sign in to confirm you\'re not a bot» или «Video unavailable» — YouTube требует вход в аккаунт Google или запретил встраивание этого видео. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
+    paused:
+      "Нажмите «Слушать» — трек заиграет прямо здесь, в плеере YouTube. YouTube пропускает встроенное воспроизведение только после входа в аккаунт Google в этом браузере; иначе показывает «Sign in to confirm you're not a bot» или «Video unavailable».",
+    playing:
+      "Играет внутри приложения. Если плеер показывает «Sign in to confirm you're not a bot» или «Video unavailable» — YouTube требует вход в аккаунт Google или запретил встраивание этого видео. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.",
   },
   soundcloud: {
-    paused: 'Нажмите «Слушать» — трек заиграет сразу, прямо внутри приложения. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
-    playing: 'Играет внутри приложения — на SoundCloud переходить не нужно. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
+    paused:
+      'Нажмите «Слушать» — трек заиграет сразу, прямо внутри приложения. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
+    playing:
+      'Играет внутри приложения — на SoundCloud переходить не нужно. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
   },
   spotify: {
-    paused: 'Нажмите «Слушать» — откроется плеер Spotify. Без подписки Premium он играет только 30-секундный фрагмент; запуск — кнопкой внутри самого плеера.',
-    playing: 'Плеер Spotify внутри приложения. Если стоит «Preview», без Premium играет только фрагмент — нажмите play внутри плеера.',
+    paused:
+      'Нажмите «Слушать» — откроется плеер Spotify. Без подписки Premium он играет только 30-секундный фрагмент; запуск — кнопкой внутри самого плеера.',
+    playing:
+      'Плеер Spotify внутри приложения. Если стоит «Preview», без Premium играет только фрагмент — нажмите play внутри плеера.',
   },
 }
 
@@ -51,7 +69,11 @@ function LyricsPanel({ lyrics, activeIndex }) {
         <li
           key={index}
           className={`transition-all duration-300 ${
-            lyrics.synced && index === activeIndex ? 'text-lg font-bold text-accent-text' : lyrics.synced ? 'text-muted' : 'text-fg'
+            lyrics.synced && index === activeIndex
+              ? 'text-lg font-bold text-accent-text'
+              : lyrics.synced
+                ? 'text-muted'
+                : 'text-fg'
           }`}
         >
           {line.text}
@@ -114,13 +136,39 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
           </span>
 
           <div className="mt-3 flex items-center justify-center gap-2">
-            <Button variant="ghost" size="iconSm" shape="round" onClick={() => player.step(-1)} disabled={index <= 0} aria-label="Предыдущий трек">
+            <Button
+              variant="ghost"
+              size="iconSm"
+              shape="round"
+              onClick={() => player.step(-1)}
+              disabled={index <= 0}
+              aria-label="Предыдущий трек"
+            >
               <SkipBack className="h-4 w-4 fill-current" />
             </Button>
-            <Button shape="round" onClick={player.toggle} aria-label={player.embedPlaying ? `Остановить трек с ${PLATFORM_LABELS[track.platform]}` : `Слушать на ${PLATFORM_LABELS[track.platform]}`}>
-              {player.embedPlaying ? <Square className="h-5 w-5" fill="currentColor" /> : <Play className="h-6 w-6 translate-x-0.5" fill="currentColor" />}
+            <Button
+              shape="round"
+              onClick={player.toggle}
+              aria-label={
+                player.embedPlaying
+                  ? `Остановить трек с ${PLATFORM_LABELS[track.platform]}`
+                  : `Слушать на ${PLATFORM_LABELS[track.platform]}`
+              }
+            >
+              {player.embedPlaying ? (
+                <Square className="h-5 w-5" fill="currentColor" />
+              ) : (
+                <Play className="h-6 w-6 translate-x-0.5" fill="currentColor" />
+              )}
             </Button>
-            <Button variant="ghost" size="iconSm" shape="round" onClick={() => player.step(1)} disabled={index >= total - 1} aria-label="Следующий трек">
+            <Button
+              variant="ghost"
+              size="iconSm"
+              shape="round"
+              onClick={() => player.step(1)}
+              disabled={index >= total - 1}
+              aria-label="Следующий трек"
+            >
               <SkipForward className="h-4 w-4 fill-current" />
             </Button>
           </div>
@@ -237,19 +285,51 @@ export default function TrackPlayer() {
 
           {/* Управление */}
           <div className="mt-2 flex items-center justify-center gap-1 sm:gap-2">
-            <Button variant="ghost" size="iconSm" shape="round" onClick={() => player.step(-1)} disabled={index <= 0} aria-label="Предыдущий трек">
+            <Button
+              variant="ghost"
+              size="iconSm"
+              shape="round"
+              onClick={() => player.step(-1)}
+              disabled={index <= 0}
+              aria-label="Предыдущий трек"
+            >
               <SkipBack className="h-4 w-4 fill-current" />
             </Button>
-            <Button variant="ghost" size="iconSm" shape="round" onClick={() => player.skip(-SKIP_SECONDS)} disabled={!duration} aria-label={`Назад на ${SKIP_SECONDS} секунд`}>
+            <Button
+              variant="ghost"
+              size="iconSm"
+              shape="round"
+              onClick={() => player.skip(-SKIP_SECONDS)}
+              disabled={!duration}
+              aria-label={`Назад на ${SKIP_SECONDS} секунд`}
+            >
               <RotateCcw className="h-4 w-4" />
             </Button>
             <Button shape="round" onClick={player.toggle} aria-label={player.playing ? 'Пауза' : 'Играть'}>
-              {player.playing ? <Pause className="h-6 w-6" fill="currentColor" /> : <Play className="h-6 w-6 translate-x-0.5" fill="currentColor" />}
+              {player.playing ? (
+                <Pause className="h-6 w-6" fill="currentColor" />
+              ) : (
+                <Play className="h-6 w-6 translate-x-0.5" fill="currentColor" />
+              )}
             </Button>
-            <Button variant="ghost" size="iconSm" shape="round" onClick={() => player.skip(SKIP_SECONDS)} disabled={!duration} aria-label={`Вперёд на ${SKIP_SECONDS} секунд`}>
+            <Button
+              variant="ghost"
+              size="iconSm"
+              shape="round"
+              onClick={() => player.skip(SKIP_SECONDS)}
+              disabled={!duration}
+              aria-label={`Вперёд на ${SKIP_SECONDS} секунд`}
+            >
               <RotateCw className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="iconSm" shape="round" onClick={() => player.step(1)} disabled={index >= tracks.length - 1} aria-label="Следующий трек">
+            <Button
+              variant="ghost"
+              size="iconSm"
+              shape="round"
+              onClick={() => player.step(1)}
+              disabled={index >= tracks.length - 1}
+              aria-label="Следующий трек"
+            >
               <SkipForward className="h-4 w-4 fill-current" />
             </Button>
           </div>

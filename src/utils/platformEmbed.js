@@ -8,7 +8,17 @@
 export const PLATFORM_LABELS = { youtube: 'YouTube', soundcloud: 'SoundCloud', spotify: 'Spotify' }
 
 /** Площадки без официального встраивания — чтобы объяснить пользователю сразу, а не после неудачной загрузки */
-export const KNOWN_CLOSED_HOSTS = ['vk.com', 'music.apple.com', 'deezer.com', 'tidal.com', 'music.amazon.com', 'bandcamp.com', 'zvuk.com', 'music.yandex.ru', 'music.yandex.com']
+export const KNOWN_CLOSED_HOSTS = [
+  'vk.com',
+  'music.apple.com',
+  'deezer.com',
+  'tidal.com',
+  'music.amazon.com',
+  'bandcamp.com',
+  'zvuk.com',
+  'music.yandex.ru',
+  'music.yandex.com',
+]
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/
 const SPOTIFY_TYPES = ['track', 'album', 'playlist', 'episode', 'show']
@@ -30,7 +40,7 @@ export function parsePlatformUrl(rawUrl) {
   const segments = url.pathname.split('/').filter(Boolean)
 
   if (YT_HOSTS.includes(host)) {
-    let id = host === 'youtu.be' ? segments[0] : (url.searchParams.get('v') || '')
+    let id = host === 'youtu.be' ? segments[0] : url.searchParams.get('v') || ''
     if (!id && ['shorts', 'embed', 'live', 'v'].includes(segments[0])) id = segments[1] || ''
     return YT_ID.test(id) ? { platform: 'youtube', id } : null
   }
@@ -105,11 +115,17 @@ export async function fetchEmbedMetadata(parsed, rawUrl) {
   let data = null
   try {
     if (parsed.platform === 'youtube') {
-      data = (await fetchJson(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(canonical)}`)) ?? (await fetchJson(noembedUrl(canonical)))
+      data =
+        (await fetchJson(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(canonical)}`)) ??
+        (await fetchJson(noembedUrl(canonical)))
     } else if (parsed.platform === 'soundcloud') {
-      data = (await fetchJson(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(parsed.url)}`)) ?? (await fetchJson(noembedUrl(parsed.url)))
+      data =
+        (await fetchJson(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(parsed.url)}`)) ??
+        (await fetchJson(noembedUrl(parsed.url)))
     } else if (parsed.platform === 'spotify') {
-      data = (await fetchJson(`https://open.spotify.com/oembed?url=${encodeURIComponent(canonical)}`)) ?? (await fetchJson(noembedUrl(canonical)))
+      data =
+        (await fetchJson(`https://open.spotify.com/oembed?url=${encodeURIComponent(canonical)}`)) ??
+        (await fetchJson(noembedUrl(canonical)))
     }
   } catch {
     data = null
