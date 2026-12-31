@@ -8,6 +8,7 @@ import Stats from './components/Stats'
 import Tasks from './components/Tasks'
 import Timer from './components/Timer'
 import { usePersistentState } from './hooks/usePersistentState'
+import { getSharedSplit, useSharedSplitNavigation } from './hooks/useSharedSplit'
 import { normalizeHex } from './utils/color'
 import { uid } from './utils/helpers'
 import { DEFAULT_POMODORO, missedFocusSession, sanitizePomodoro } from './utils/pomodoro'
@@ -44,12 +45,16 @@ function Background() {
 }
 
 export default function App() {
+  useSharedSplitNavigation()
   const [customThemes, setCustomThemes] = usePersistentState(STORAGE_KEYS.customThemes, [], sanitizeCustomThemes)
   const [themeId, setThemeId] = usePersistentState(STORAGE_KEYS.theme, DEFAULT_THEME_ID, (value) =>
     typeof value === 'string' ? value : DEFAULT_THEME_ID,
   )
   const [accent, setAccent] = usePersistentState(STORAGE_KEYS.accent, null, normalizeHex)
-  const [tab, setTab] = usePersistentState(STORAGE_KEYS.tab, 'focus', oneOf(TAB_IDS, 'focus'))
+  // Открыли ссылку на расчёт — показываем сплиттер, а не последнюю вкладку
+  const [tab, setTab] = usePersistentState(STORAGE_KEYS.tab, 'focus', (saved) =>
+    getSharedSplit() ? 'split' : oneOf(TAB_IDS, 'focus')(saved),
+  )
   // Тема, которую сейчас правят в редакторе: показываем её вместо выбранной, но никуда не запоминаем
   const [draft, setDraft] = useState(null)
 

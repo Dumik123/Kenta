@@ -1,15 +1,23 @@
-import { useState } from 'react'
-import { ArrowRight, Check, Receipt, Scale, Send } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowRight, Check, Link2, Receipt, Scale, Send } from 'lucide-react'
 import { buildSettlementMessage, copyText, formatMoney } from '../utils/helpers'
+import { inputClass } from './styles'
 import { Avatar, Button, Card, CardHeader, EmptyState } from './ui'
 
-export default function SplitResults({ result }) {
-  const [copyState, setCopyState] = useState('idle') // idle | copied | failed
+const COPY_RESET_MS = 2000
 
-  const copy = async () => {
-    const ok = await copyText(buildSettlementMessage(result))
-    setCopyState(ok ? 'copied' : 'failed')
-    setTimeout(() => setCopyState('idle'), ok ? 2000 : 3000)
+export default function SplitResults({ result, getShareLink }) {
+  const [copyState, setCopyState] = useState('idle') // idle | text | link | failed
+  // Что не удалось скопировать автоматически — показываем, чтобы скопировали руками
+  const [manualText, setManualText] = useState('')
+  const timer = useRef(null)
+
+  const copy = async (kind, text) => {
+    clearTimeout(timer.current)
+    const ok = await copyText(text)
+    setCopyState(ok ? kind : 'failed')
+    setManualText(ok ? '' : text)
+    if (ok) timer.current = setTimeout(() => setCopyState('idle'), COPY_RESET_MS)
   }
 
   const indexOf = new Map(result.perMember.map((m, index) => [m.id, index]))
@@ -81,19 +89,49 @@ export default function SplitResults({ result }) {
         )}
       </div>
 
-      <Button onClick={copy} className="mt-5 w-full">
-        {copyState === 'copied' ? (
-          <>
-            <Check className="h-5 w-5" /> Скопировано
-          </>
-        ) : copyState === 'failed' ? (
-          'Не удалось скопировать'
-        ) : (
-          <>
-            <Send className="h-5 w-5" /> Скопировать текст для Telegram
-          </>
-        )}
-      </Button>
+      {/* Поделиться: ссылкой открывают сам расчёт, текстом — просто пересылают итоги */}
+      <div className="mt-5 grid gap-2 sm:grid-cols-2">
+        <Button onClick={() => copy('link', getShareLink())}>
+          {copyState === 'link' ? (
+            <>
+              <Check className="h-5 w-5" /> Скопировано
+            </>
+          ) : (
+            <>
+              <Link2 className="h-5 w-5" /> Скопировать ссылку
+            </>
+          )}
+        </Button>
+        <Button variant="ghost" onClick={() => copy('text', buildSettlementMessage(result))}>
+          {copyState === 'text' ? (
+            <>
+              <Check className="h-5 w-5" /> Скопировано
+            </>
+          ) : (
+            <>
+              <Send className="h-5 w-5" /> Текст для Telegram
+            </>
+          )}
+        </Button>
+      </div>
+      {copyState === 'failed' ? (
+        <div className="mt-3">
+          <p className="mb-1.5 text-xs text-muted">Не удалось скопировать автоматически — скопируйте вручную:</p>
+          <textarea
+            readOnly
+            autoFocus
+            value={manualText}
+            rows={manualText.includes('\n') ? 6 : 2}
+            onFocus={(event) => event.currentTarget.select()}
+            aria-label="Текст для копирования"
+            className={`${inputClass} resize-none text-xs leading-relaxed`}
+          />
+        </div>
+      ) : (
+        <p className="mt-2 text-center text-xs text-muted">
+          По ссылке друг откроет этот же расчёт у себя — всё лежит в самой ссылке, без сервера
+        </p>
+      )}
     </Card>
   )
 }

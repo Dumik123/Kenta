@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   AlarmClock,
   Bell,
   Check,
   Database,
+  Download,
   Flower2,
   Moon,
   Palette,
@@ -13,12 +14,14 @@ import {
   Sparkles,
   Sun,
   Sunset,
+  Upload,
   Waves,
 } from 'lucide-react'
-import { pluralRu } from '../utils/helpers'
+import { buildBackup, describeBackup, parseBackup } from '../utils/backup'
+import { downloadFile, localDateKey, pluralRu } from '../utils/helpers'
 import { notificationPermission, requestNotifications } from '../utils/notifications'
 import { FOCUS_OPTIONS, LONG_BREAK_OPTIONS, LONG_EVERY_OPTIONS, SHORT_BREAK_OPTIONS } from '../utils/pomodoro'
-import { clearAllData, readStorage, STORAGE_KEYS } from '../utils/storage'
+import { clearAllData, readAllStorage, readStorage, STORAGE_KEYS, writeAllStorage } from '../utils/storage'
 import { ACCENTS, BASE_COLOR_KEYS, MAX_CUSTOM_THEMES } from '../utils/themes'
 import ColorPicker from './ColorPicker'
 import ThemeEditor from './ThemeEditor'
@@ -114,6 +117,9 @@ export default function Settings({
 }) {
   const [pickerOpen, setPickerOpen] = useState(false)
   const [permission, setPermission] = useState(notificationPermission)
+  const fileInput = useRef(null)
+  // Выбранный для восстановления файл: { name, summary, data } — ждёт подтверждения, или { name, error }
+  const [restore, setRestore] = useState(null)
 
   const notificationsOn = notify && permission === 'granted'
 
@@ -136,6 +142,36 @@ export default function Settings({
 
   const eraseEverything = () => {
     clearAllData()
+    window.location.reload()
+  }
+
+  const downloadBackup = () => {
+    downloadFile(`squadhub-backup-${localDateKey()}.json`, JSON.stringify(buildBackup(readAllStorage()), null, 2))
+  }
+
+  const pickBackup = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = '' // чтобы тот же файл можно было выбрать ещё раз
+    if (!file) return
+    let text
+    try {
+      text = await file.text()
+    } catch {
+      setRestore({ name: file.name, error: 'Не удалось прочитать файл' })
+      return
+    }
+    const parsed = parseBackup(text)
+    setRestore(
+      parsed.ok
+        ? { name: file.name, summary: describeBackup(parsed.counts), data: parsed.data }
+        : { name: file.name, error: parsed.error },
+    )
+  }
+
+  // Копия заменяет всё: чего в ней нет — того и не должно остаться от старых данных
+  const applyBackup = () => {
+    clearAllData()
+    writeAllStorage(restore.data)
     window.location.reload()
   }
 
@@ -355,6 +391,59 @@ export default function Settings({
             Стереть все данные
           </ConfirmButton>
         </div>
+
+        {/* Резервная копия: скачать всё одним файлом и восстановить из него */}
+        <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-line bg-surface-2/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted">
+            <b className="block text-base text-fg">Резервная копия</b>
+            Темы, задачи, статистика и расчёты одним файлом — чтобы перенести в другой браузер
+          </p>
+          <div className="flex shrink-0 gap-2">
+            <Button variant="ghost" onClick={downloadBackup}>
+              <Download className="h-4 w-4" /> Скачать
+            </Button>
+            <Button variant="ghost" onClick={() => fileInput.current.click()}>
+              <Upload className="h-4 w-4" /> Восстановить
+            </Button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".json,application/json"
+              aria-label="Файл резервной копии"
+              className="hidden"
+              onChange={pickBackup}
+            />
+          </div>
+        </div>
+        {restore?.error && (
+          <p role="alert" className="mt-3 text-sm font-medium text-danger">
+            «{restore.name}»: {restore.error}
+          </p>
+        )}
+        {restore && !restore.error && (
+          <div
+            role="alertdialog"
+            aria-labelledby="restore-title"
+            className="mt-4 flex animate-fade-up flex-col gap-3 rounded-2xl border border-accent/30 bg-accent-soft/60 p-4 sm:flex-row sm:items-center"
+          >
+            <div className="min-w-0 flex-1">
+              <p id="restore-title" className="break-words font-semibold">
+                Восстановить из файла «{restore.name}»?
+              </p>
+              <p className="text-sm text-muted">
+                {restore.summary} — текущие данные заменятся, страница перезагрузится
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <ConfirmButton onConfirm={applyBackup} title="Заменить данные из копии" confirmText="Точно заменить?">
+                Заменить
+              </ConfirmButton>
+              <Button variant="ghost" size="sm" onClick={() => setRestore(null)}>
+                Отмена
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
 
       <p className="text-center text-sm text-muted">SquadHub · React + Tailwind CSS · Vite</p>
