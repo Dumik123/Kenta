@@ -23,6 +23,7 @@ const sanitizeExpenses = (list) =>
         )
         .map((e) => ({
           id: e.id,
+          createdAt: Number(e.createdAt) || 0,
           payerId: e.payerId,
           amount: Number(e.amount) || 0,
           description: typeof e.description === 'string' ? e.description : '',
