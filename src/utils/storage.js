@@ -11,6 +11,9 @@ export const STORAGE_KEYS = {
   tasks: 'squadhub:tasks',
   members: 'squadhub:members',
   expenses: 'squadhub:expenses',
+  splitTombstones: 'squadhub:splitTombstones', // что удалено из расчёта — чтобы друзья не вернули удалённое
+  room: 'squadhub:room', // код комнаты друзей
+  profile: 'squadhub:profile', // имя, под которым вас видят друзья
 }
 
 /**
