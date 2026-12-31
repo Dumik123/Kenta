@@ -184,6 +184,26 @@ export function requestEmbedPlay(iframe, platform) {
   }, 400)
 }
 
+/** Плейлист SoundCloud: внутри одного встроенного плеера много треков, и их можно листать */
+export function isPlaylistEmbed(track) {
+  return track?.platform === 'soundcloud' && track.embedUrl.includes('%2Fsets%2F')
+}
+
+/**
+ * Следующий или предыдущий трек внутри плейлиста SoundCloud.
+ * @returns {boolean} удалось ли отправить команду
+ */
+export function requestEmbedSkip(iframe, platform, direction) {
+  const origin = EMBED_ORIGIN[platform]
+  if (origin !== 'https://w.soundcloud.com' || !iframe?.contentWindow) return false
+  try {
+    iframe.contentWindow.postMessage(JSON.stringify({ method: direction < 0 ? 'prev' : 'next' }), origin)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /**
  * Громкость встроенного плеера площадки (0…1 → их шкала 0…100).
  * Spotify не отдаёт управление громкостью — там она только на панели его плеера.

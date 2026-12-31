@@ -16,7 +16,14 @@ import { useAmbientSound } from '../hooks/useAmbientSound'
 import { useTrackLibrary } from '../hooks/useTrackLibrary'
 import { useTrackPlayer } from '../hooks/useTrackPlayer'
 import { getVolume } from '../utils/audio'
-import { PLATFORM_LABELS, requestEmbedPlay, setEmbedVolume, withAutoplay } from '../utils/platformEmbed'
+import {
+  isPlaylistEmbed,
+  PLATFORM_LABELS,
+  requestEmbedPlay,
+  requestEmbedSkip,
+  setEmbedVolume,
+  withAutoplay,
+} from '../utils/platformEmbed'
 import { currentLineIndex, parseLyrics } from '../utils/lrc'
 import { formatClock } from '../utils/helpers'
 import { Button, Cover } from './ui'
@@ -37,6 +44,12 @@ const EMBED_NOTES = {
       'Нажмите «Слушать» — трек заиграет сразу, прямо внутри приложения. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
     playing:
       'Играет внутри приложения — на SoundCloud переходить не нужно. Громкость — ползунком на сайте, перемотка и повтор — на панели плеера.',
+  },
+  soundcloudPlaylist: {
+    paused:
+      'Нажмите «Слушать» — плейлист заиграет сразу, прямо внутри приложения. Треки листаются кнопками здесь или в списке самого плеера.',
+    playing:
+      'Плейлист играет внутри приложения. Треки листаются кнопками ← → здесь или в списке самого плеера. Громкость — ползунком на сайте.',
   },
   spotify: {
     paused:
@@ -113,11 +126,17 @@ function VolumeControl({ iframeRef, platform, active }) {
 function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyricsOpen }) {
   const iframeRef = useRef(null)
   const volumeSupported = track.platform === 'youtube' || track.platform === 'soundcloud'
+  const notes = playlist ? EMBED_NOTES.soundcloudPlaylist : EMBED_NOTES[track.platform]
+  // В плейлисте SoundCloud треков много внутри одного плеера: листаем их и показываем список плеера целиком
+  const playlist = isPlaylistEmbed(track)
+  const skipInPlaylist = (direction) => requestEmbedSkip(iframeRef.current, track.platform, direction)
   const heightClass =
     track.platform === 'youtube'
       ? 'aspect-video'
       : track.platform === 'soundcloud'
-        ? 'h-40'
+        ? playlist
+          ? 'h-[300px] sm:h-[450px]'
+          : 'h-40'
         : /\/embed\/(track|episode)\//.test(track.embedUrl)
           ? 'h-[152px]'
           : 'h-[360px'
@@ -136,16 +155,29 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
           </span>
 
           <div className="mt-3 flex items-center justify-center gap-2">
-            <Button
-              variant="ghost"
-              size="iconSm"
-              shape="round"
-              onClick={() => player.step(-1)}
-              disabled={index <= 0}
-              aria-label="Предыдущий трек"
-            >
-              <SkipBack className="h-4 w-4 fill-current" />
-            </Button>
+            {playlist ? (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                shape="round"
+                onClick={() => skipInPlaylist(-1)}
+                disabled={!player.embedPlaying}
+                aria-label="Предыдущий трек плейлиста"
+              >
+                <SkipBack className="h-4 w-4 fill-current" />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                shape="round"
+                onClick={() => player.step(-1)}
+                disabled={index <= 0}
+                aria-label="Предыдущий трек"
+              >
+                <SkipBack className="h-4 w-4 fill-current" />
+              </Button>
+            )}
             <Button
               shape="round"
               onClick={player.toggle}
@@ -161,16 +193,29 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
                 <Play className="h-6 w-6 translate-x-0.5" fill="currentColor" />
               )}
             </Button>
-            <Button
-              variant="ghost"
-              size="iconSm"
-              shape="round"
-              onClick={() => player.step(1)}
-              disabled={index >= total - 1}
-              aria-label="Следующий трек"
-            >
-              <SkipForward className="h-4 w-4 fill-current" />
-            </Button>
+            {playlist ? (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                shape="round"
+                onClick={() => skipInPlaylist(1)}
+                disabled={!player.embedPlaying}
+                aria-label="Следующий трек плейлиста"
+              >
+                <SkipForward className="h-4 w-4 fill-current" />
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                size="iconSm"
+                shape="round"
+                onClick={() => player.step(1)}
+                disabled={index >= total - 1}
+                aria-label="Следующий трек"
+              >
+                <SkipForward className="h-4 w-4 fill-current" />
+              </Button>
+            )}
           </div>
 
           <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
@@ -207,10 +252,10 @@ function EmbedPlayer({ track, player, index, total, cover, lyrics, onLyrics, lyr
               className="h-full w-full border-0"
             />
           </div>
-          <p className="mt-2 text-center text-xs text-muted">{EMBED_NOTES[track.platform]?.playing}</p>
+          <p className="mt-2 text-center text-xs text-muted">{notes?.playing}</p>
         </>
       ) : (
-        <p className="mt-3 text-center text-xs text-muted">{EMBED_NOTES[track.platform]?.paused}</p>
+        <p className="mt-3 text-center text-xs text-muted">{notes?.paused}</p>
       )}
 
       {lyricsOpen && <LyricsPanel lyrics={lyrics} activeIndex={-1} />}

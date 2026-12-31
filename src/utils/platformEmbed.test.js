@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildEmbedUrl, parsePlatformUrl, setEmbedVolume, withAutoplay } from './platformEmbed.js'
+import {
+  buildEmbedUrl,
+  isPlaylistEmbed,
+  parsePlatformUrl,
+  requestEmbedSkip,
+  setEmbedVolume,
+  withAutoplay,
+} from './platformEmbed.js'
 
 test('YouTube: все основные форм ссылок дают один id', () => {
   const id = 'dQw4w9WgXcQ'
@@ -94,6 +101,33 @@ test('withAutoplay: YouTube и SoundCloud запускаются сами, Spoti
     'https://open.spotify.com/embed/track/abc',
   )
   assert.equal(withAutoplay('', 'youtube'), '')
+})
+
+test('isPlaylistEmbed: только плейлист SoundCloud', () => {
+  const set = {
+    platform: 'soundcloud',
+    embedUrl: 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fa%2Fsets%2Fb',
+  }
+  assert.equal(isPlaylistEmbed(set), true)
+  assert.equal(
+    isPlaylistEmbed({ ...set, embedUrl: 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fa%2Fb' }),
+    false,
+  )
+  assert.equal(isPlaylistEmbed({ ...set, platform: 'youtube' }), false)
+  assert.equal(isPlaylistEmbed(null), false)
+})
+
+test('requestEmbedSkip: next/prev в SoundCloud, прочее — false', () => {
+  const sent = []
+  const iframe = { contentWindow: { postMessage: (m, o) => sent.push([JSON.parse(m), o]) } }
+  assert.equal(requestEmbedSkip(iframe, 'soundcloud', 1), true)
+  assert.equal(requestEmbedSkip(iframe, 'soundcloud', -1), true)
+  assert.deepEqual(sent, [
+    [{ method: 'next' }, 'https://w.soundcloud.com'],
+    [{ method: 'prev' }, 'https://w.soundcloud.com'],
+  ])
+  assert.equal(requestEmbedSkip(iframe, 'youtube', 1), false)
+  assert.equal(requestEmbedSkip(null, 'soundcloud', 1), false)
 })
 
 test('setEmbedVolume: отправляет шкалу 0…100, обрезает лишнее, Spotify и пустой iframe — false', () => {
