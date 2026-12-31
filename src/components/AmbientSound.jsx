@@ -90,7 +90,7 @@ export default function AmbientSound() {
         </span>
         <div>
           <h2 className="text-lg font-bold tracking-tight">Мои треки</h2>
-          <p className="text-xs text-muted">Своя музыка с обложкой, перемоткой и текстом песни</p>
+          <p className="text-xs text-muted">Своя музыка: ссылки с YouTube, SoundCloud, Spotify и аудиофайлы</p>
         </div>
       </div>
       <div className="mt-4 space-y-4">

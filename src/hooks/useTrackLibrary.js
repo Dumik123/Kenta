@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { deleteBlob, getBlob, putBlob } from '../utils/blobStore'
 import { uid } from '../utils/helpers'
 import { readTagsFromFile, readTagsFromUrl } from '../utils/id3'
+import { buildEmbedUrl, fetchEmbedMetadata, fallbackTitle, KNOWN_CLOSED_HOSTS, parsePlatformUrl } from '../utils/platformEmbed'
 import { readStorage, writeStorage, STORAGE_KEYS } from '../utils/storage'
 import { setLibrary } from './useTrackPlayer'
 
@@ -29,6 +30,8 @@ function sanitizeTracks(list) {
       artist: typeof t.artist === 'string' ? t.artist : '',
       lyrics: typeof t.lyrics === 'string' ? t.lyrics : '',
       url: typeof t.url === 'string' ? t.url : '',
+      platform: typeof t.platform === 'string' ? t.platform : '',
+      embedUrl: typeof t.embedUrl === 'string' ? t.embedUrl : '',
       fileId: typeof t.fileId === 'string' ? t.fileId : '',
       coverUrl: typeof t.coverUrl === 'string' ? t.coverUrl : '',
       coverFileId: typeof t.coverFileId === 'string' ? t.coverFileId : '',
@@ -123,8 +126,7 @@ function commit(track, media) {
 }
 
 /** Добавляет трек по прямой ссылке на аудиофайл. Бросает Error с кодом: INVALID_URL, YANDEX, UNLOADABLE, TIMEOUT */
-async function addFromUrl({ url, title = '', artist = '' }) {
-  const trimmed = url.trim()
+async function addFromUrl({ url, title = '', artist = '' }) {  const trimmed = url.trim()
   if (!/^https?:\/\/\S+$/i.test(trimmed)) throw new Error('INVALID_URL')
   if (isYandexMusic(trimmed)) throw new Error('YANDEX')
   await probeAudio(trimmed)
@@ -136,6 +138,8 @@ async function addFromUrl({ url, title = '', artist = '' }) {
     artist: artist.trim() || tags.artist || '',
     lyrics: tags.lyrics || '',
     url: trimmed,
+    platform: '',
+    embedUrl: '',
     fileId: '',
     coverUrl: '',
     coverFileId: '',
@@ -144,6 +148,42 @@ async function addFromUrl({ url, title = '', artist = '' }) {
   const media = { src: trimmed, coverBlob: '', coverUrl: '' }
   await addCover(track, media, tags.picture)
   return commit(track, media)
+}
+
+/**
+ * Добавляет трек по ссылке любого вида: распознаёт YouTube / SoundCloud / Spotify
+ * (официальный встроенный плеер + метаданные oEmbed), а остальное пробует как прямую ссылку на аудиофайл.
+ * Бросает Error с кодом: INVALID_URL, YANDEX, UNSUPPORTED_PLATFORM, UNLOADABLE, TIMEOUT
+ */
+async function addFromLink({ url, title = '' }) {
+  const trimmed = url.trim()
+  if (!/^https?:\/\/\S+$/i.test(trimmed)) throw new Error('INVALID_URL')
+  if (isYandexMusic(trimmed)) throw new Error('YANDEX')
+
+  const parsed = parsePlatformUrl(trimmed)
+  if (parsed) {
+    const meta = await fetchEmbedMetadata(parsed, trimmed)
+    const track = {
+      id: uid(),
+      title: title.trim() || meta.title || fallbackTitle(parsed),
+      artist: meta.artist,
+      lyrics: '',
+      url: '',
+      platform: parsed.platform,
+      embedUrl: buildEmbedUrl(parsed),
+      fileId: '',
+      coverUrl: meta.thumbnail,
+      coverFileId: '',
+      addedAt: Date.now(),
+    }
+    return commit(track, { src: '', coverBlob: '', coverUrl: track.coverUrl })
+  }
+
+  const host = new URL(trimmed).hostname.replace(/^www\./i, '').toLowerCase()
+  if (KNOWN_CLOSED_HOSTS.some((closed) => host === closed || host.endsWith(`.${closed}`))) {
+    throw new Error('UNSUPPORTED_PLATFORM')
+  }
+  return addFromUrl({ url: trimmed, title })
 }
 
 /** Добавляет трек из локального файла: метаданные и обложка читаются из тегов, файл хранится в IndexedDB */
@@ -160,6 +200,8 @@ async function addFromFile(file) {
     artist: tags.artist || '',
     lyrics: tags.lyrics || '',
     url: '',
+    platform: '',
+    embedUrl: '',
     fileId,
     coverUrl: '',
     coverFileId: '',
@@ -206,5 +248,5 @@ init()
  */
 export function useTrackLibrary() {
   const snapshot = useSyncExternalStore(subscribe, () => state)
-  return { ...snapshot, addFromUrl, addFromFile, updateTrack, removeTrack }
+  return { ...snapshot, addFromLink, addFromUrl, addFromFile, updateTrack, removeTrack }
 }

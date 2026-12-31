@@ -17,6 +17,8 @@ let state = {
   duration: 0,
   repeat: REPEAT_MODES.includes(saved.repeat) ? saved.repeat : 'all',
   error: false,
+  // Для трека с площадки: true — её встроенный плеер открыт и играет
+  embedPlaying: false,
 }
 const listeners = new Set()
 
@@ -60,18 +62,19 @@ function updateMediaSession() {
     if (!('mediaSession' in navigator)) return
     const track = library.tracks.find((t) => t.id === state.currentId)
     const media = library.media[state.currentId]
-    if (!track) {
+    const cover = media?.coverUrl || media?.coverBlob
+    // У встроенных треков playback идёт в плеере площадки — системные кнопки не действуют
+    if (!track || track.platform || !cover) {
       navigator.mediaSession.metadata = null
       return
     }
-    const cover = media?.coverUrl || media?.coverBlob
     navigator.mediaSession.metadata =
       typeof MediaMetadata === 'function'
         ? new MediaMetadata({
             title: track.title,
             artist: track.artist || 'SquadHub',
             album: 'SquadHub',
-            artwork: cover ? [{ src: cover, sizes: '512x512' }] : [],
+            artwork: [{ src: cover, sizes: '512x512' }],
           })
         : null
   } catch {
@@ -100,12 +103,23 @@ function stop() {
     audio.removeAttribute('src')
     audio.load()
   }
-  update({ currentId: null, playing: false, time: 0, duration: 0, error: false })
+  update({ currentId: null, playing: false, time: 0, duration: 0, error: false, embedPlaying: false })
   persist()
   updateMediaSession()
 }
 
 export function playTrack(id) {
+  const track = library.tracks.find((t) => t.id === id)
+  if (!track) return
+  if (track.platform) {
+    // Встроенный трек: останавливаем аудио-плеер и фоновый звук, открываем плеер площадки
+    if (audio && !audio.paused) audio.pause()
+    stopAmbient()
+    update({ currentId: id, playing: false, time: 0, duration: 0, error: false, embedPlaying: true })
+    persist()
+    updateMediaSession()
+    return
+  }
   const media = library.media[id]
   if (!media?.src) return
   const current = ensureAudio()
@@ -113,7 +127,7 @@ export function playTrack(id) {
   if (state.currentId !== id || current.getAttribute('src') !== media.src) {
     current.src = media.src
     current.currentTime = 0
-    update({ time: 0, duration: 0, error: false })
+    update({ time: 0, duration: 0, error: false, embedPlaying: false })
   }
   current.loop = state.repeat === 'one'
   current.volume = getVolume()
@@ -125,6 +139,11 @@ export function playTrack(id) {
 
 export function toggle() {
   if (!state.currentId) return
+  const track = library.tracks.find((t) => t.id === state.currentId)
+  if (track?.platform) {
+    update({ embedPlaying: !state.embedPlaying })
+    return
+  }
   if (audio && !audio.paused) audio.pause()
   else playTrack(state.currentId)
 }
@@ -178,12 +197,23 @@ export function setPlayerVolume(value) {
 export function setLibrary(next) {
   library = next
   if (!state.currentId) return
+  const track = library.tracks.find((t) => t.id === state.currentId)
+  if (!track) {
+    stop()
+    return
+  }
+  if (track.platform) {
+    // Встроенный трек — аудио-элемент не нужен, но после перезагрузки не автозапускаем его
+    update({ embedPlaying: false, playing: false })
+    updateMediaSession()
+    return
+  }
+  // После перезагрузки страницы восстанавливаем текущий трек (без автозапуска)
   const media = library.media[state.currentId]
   if (!media?.src) {
     stop()
     return
   }
-  // После перезагрузки страницы восстанавливаем текущий трек (без автозапуска)
   const current = ensureAudio()
   if (current.getAttribute('src') !== media.src) {
     current.src = media.src

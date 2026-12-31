@@ -2,11 +2,13 @@ import { useRef, useState } from 'react'
 import { Check, Link, ListMusic, LoaderCircle, Pause, Pencil, Play, Plus, Upload } from 'lucide-react'
 import { useTrackLibrary } from '../hooks/useTrackLibrary'
 import { useTrackPlayer } from '../hooks/useTrackPlayer'
+import { PLATFORM_LABELS } from '../utils/platformEmbed'
 import { Button, ConfirmButton, Cover, EmptyState, Field, inputClass } from './ui'
 
 const ERROR_MESSAGES = {
   INVALID_URL: 'Введите ссылку, начинающуюся с http:// или https://',
-  YANDEX: 'Ссылки на Яндекс Музыку не воспроизводятся напрямую — сервис закрыт для сторонних приложений. Загрузите файл или укажите прямую ссылку на аудиофайл.',
+  YANDEX: 'Ссылки на Яндекс Музыку не воспроизводятся — сервис закрыт для сторонних приложений. Поддерживаются SoundCloud, YouTube, Spotify и прямые ссылки на аудиофайлы.',
+  UNSUPPORTED_PLATFORM: 'Эта площадка не открывает свой плеер для сторонних приложений. Поддерживаются YouTube, SoundCloud, Spotify и прямые ссылки на аудиофайлы.',
   UNLOADABLE: 'По этой ссылке не удалось загрузить аудио. Нужна прямая ссылка на файл (mp3, m4a…), а не на страницу.',
   TIMEOUT: 'Сервер слишком долго не отвечает',
   NOT_AUDIO: 'Это не аудиофайл',
@@ -74,7 +76,7 @@ function TrackEditForm({ track, onSave, onCancel }) {
 
 /** Список своих треков и форма добавления (по ссылке или из файла) */
 export default function TrackList() {
-  const { tracks, media, addFromUrl, addFromFile, updateTrack, removeTrack } = useTrackLibrary()
+  const { tracks, media, addFromLink, addFromFile, updateTrack, removeTrack } = useTrackLibrary()
   const player = useTrackPlayer()
   const [mode, setMode] = useState('url')
   const [url, setUrl] = useState('')
@@ -101,7 +103,7 @@ export default function TrackList() {
 
   const submitUrl = (event) => {
     event.preventDefault()
-    run(() => addFromUrl({ url, title }))
+    run(() => addFromLink({ url, title }))
   }
 
   const onFile = (event) => {
@@ -141,7 +143,7 @@ export default function TrackList() {
             <input
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://…/pesnya.mp3 — прямая ссылка на аудиофайл"
+              placeholder="Ссылка: YouTube, SoundCloud, Spotify или mp3-файл"
               aria-label="Ссылка на аудиофайл"
               className={inputClass}
             />
@@ -176,7 +178,8 @@ export default function TrackList() {
           </p>
         )}
         <p className="mt-2 text-xs text-muted">
-          Файлы хранятся только в вашем браузере. Ссылки на Яндекс Музыку и другие стриминги не работают.
+          SoundCloud играет сразу внутри приложения. YouTube и Spotify — в своём встроенном плеере
+          (YouTube может потребовать вход в Google). Файлы и прямые ссылки на mp3 получают полный плеер с перемоткой.
         </p>
       </div>
 
@@ -185,7 +188,7 @@ export default function TrackList() {
         <EmptyState
           icon={ListMusic}
           title="Своих треков пока нет"
-          hint="Загрузите mp3 или вставьте прямую ссылку на аудиофайл — обложка, название и текст подтянутся автоматически"
+          hint="Вставьте ссылку с YouTube, SoundCloud или Spotify, добавьте mp3-файл или прямую ссылку на аудио"
         />
       ) : (
         <ul className="space-y-2">
@@ -218,12 +221,23 @@ export default function TrackList() {
                     >
                       <Cover src={sources.coverUrl || sources.coverBlob} alt="" className="h-12 w-12 transition-transform group-hover:scale-105" />
                       <span className="absolute inset-0 flex items-center justify-center rounded-xl bg-black/45 text-white">
-                        {active && player.playing ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="h-5 w-5" fill="currentColor" />}
+                        {active && (player.playing || player.embedPlaying) ? (
+                          <Pause className="h-5 w-5" fill="currentColor" />
+                        ) : (
+                          <Play className="h-5 w-5" fill="currentColor" />
+                        )}
                       </span>
                     </button>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{track.title}</p>
-                      <p className="truncate text-sm text-muted">{track.artist || 'Без исполнителя'}</p>
+                      <p className="truncate text-sm text-muted">
+                        {track.artist || 'Без исполнителя'}
+                        {track.platform && (
+                          <span className="ml-2 inline-block rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-text">
+                            {PLATFORM_LABELS[track.platform]}
+                          </span>
+                        )}
+                      </p>
                     </div>
                     <Button variant="ghost" size="iconSm" shape="round" onClick={() => setEditingId(track.id)} aria-label={`Изменить трек: ${track.title}`}>
                       <Pencil className="h-4 w-4" />
