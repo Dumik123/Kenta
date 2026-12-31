@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Check, Link, ListMusic, LoaderCircle, Pause, Pencil, Play, Plus, Upload } from 'lucide-react'
 import { useTrackLibrary } from '../hooks/useTrackLibrary'
 import { useTrackPlayer } from '../hooks/useTrackPlayer'
+import { splitLinks } from '../utils/helpers'
 import { PLATFORM_LABELS } from '../utils/platformEmbed'
 import { inputClass } from './styles'
 import { Button, ConfirmButton, Cover, EmptyState, Field } from './ui'
@@ -120,9 +121,37 @@ export default function TrackList() {
     }
   }
 
-  const submitUrl = (event) => {
+  // Несколько ссылок добавляются по очереди; неудачные остаются в поле, чтобы их можно было поправить
+  const submitUrl = async (event) => {
     event.preventDefault()
-    run(() => addFromLink({ url, title }))
+    const links = splitLinks(url)
+    const failed = []
+    let added = 0
+    let last = null
+    setBusy(true)
+    setError('')
+    for (const link of links) {
+      try {
+        last = await addFromLink({ url: link, title: links.length === 1 ? title : '' })
+        added += 1
+      } catch (err) {
+        failed.push({ link, reason: errorMessage(err) })
+      }
+    }
+    setBusy(false)
+    setUrl(failed.map((f) => f.link).join('\n'))
+    if (added === 1) setTitle('')
+    if (last && added > 0) player.playTrack(last.id)
+    if (failed.length > 0) {
+      const list = failed.map((f) => `• ${f.link} — ${f.reason}`).join('\n')
+      setError(
+        added > 0
+          ? `Добавлено: ${added}. Не получилось (${failed.length}):\n${list}`
+          : failed.length === 1
+            ? failed[0].reason
+            : `Не получилось (${failed.length}):\n${list}`,
+      )
+    }
   }
 
   const onFile = (event) => {
@@ -159,12 +188,20 @@ export default function TrackList() {
 
         {mode === 'url' ? (
           <form onSubmit={submitUrl} className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <input
+            <textarea
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="Ссылка: YouTube, SoundCloud, Spotify или mp3-файл"
+              onKeyDown={(event) => {
+                // Enter отправляет форму, перенос строки — через Shift+Enter, как в мессенджерах
+                if (event.key === 'Enter' && !event.shiftKey) {
+                  event.preventDefault()
+                  event.currentTarget.form?.requestSubmit()
+                }
+              }}
+              rows={2}
+              placeholder="Ссылка: YouTube, SoundCloud, Spotify или mp3-файл. Можно несколько — каждая с новой строки"
               aria-label="Ссылка на аудиофайл"
-              className={inputClass}
+              className={`${inputClass} h-auto resize-y py-3 leading-relaxed`}
             />
             <input
               value={title}
@@ -172,11 +209,12 @@ export default function TrackList() {
               placeholder="Название (необязательно)"
               aria-label="Название трека"
               maxLength={120}
+              disabled={splitLinks(url).length > 1}
               className={`${inputClass} sm:max-w-[13rem]`}
             />
             <Button type="submit" disabled={busy || !url.trim()} className="shrink-0">
               {busy ? <LoaderCircle className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
-              Добавить
+              {busy ? 'Добавляю…' : 'Добавить'}
             </Button>
           </form>
         ) : (
@@ -200,13 +238,14 @@ export default function TrackList() {
         )}
 
         {error && (
-          <p role="alert" className="mt-2 animate-fade-up text-sm text-danger">
+          <p role="alert" className="mt-2 animate-fade-up whitespace-pre-line break-words text-sm text-danger">
             {error}
           </p>
         )}
         <p className="mt-2 text-xs text-muted">
           SoundCloud играет сразу внутри приложения. YouTube и Spotify — в своём встроенном плеере (YouTube может
-          потребовать вход в Google). Файлы и прямые ссылки на mp3 получают полный плеер с перемоткой.
+          потребовать вход в Google). Файлы и прямые ссылки на mp3 получают полный плеер с перемоткой. Несколько ссылок
+          можно вставить сразу — каждая с новой строки; плейлист SoundCloud добавляется его ссылкой.
         </p>
       </div>
 

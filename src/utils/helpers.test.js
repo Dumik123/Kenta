@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatMinutes, localDateKey, pluralRu } from './helpers.js'
+import { formatMinutes, localDateKey, pluralRu, splitLinks } from './helpers.js'
+
+test('splitLinks: несколько ссылок с новых строк и через пробел, без пустых и повторов', () => {
+  assert.deepEqual(splitLinks('https://a.com/1\n  https://b.com/2 https://a.com/1\n\n'), [
+    'https://a.com/1',
+    'https://b.com/2',
+  ])
+  assert.deepEqual(splitLinks(''), [])
+  assert.deepEqual(splitLinks(null), [])
+})
 
 const MINUTE = ['минута', 'минуты', 'минут']
 

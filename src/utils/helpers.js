@@ -108,6 +108,19 @@ export function parseAmount(input) {
   return normalized === '' ? NaN : Number(normalized)
 }
 
+/** Разбирает поле со ссылками: одна или несколько, каждая с новой строки или через пробел; повторы убирает */
+export function splitLinks(input) {
+  const seen = new Set()
+  return String(input ?? '')
+    .split(/\s+/)
+    .map((link) => link.trim())
+    .filter((link) => {
+      if (!link || seen.has(link)) return false
+      seen.add(link)
+      return true
+    })
+}
+
 export function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value))
 }
