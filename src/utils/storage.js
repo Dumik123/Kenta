@@ -1,0 +1,43 @@
+export const STORAGE_KEYS = {
+  theme: 'squadhub:theme',
+  tab: 'squadhub:tab',
+  timer: 'squadhub:timer',
+  tasks: 'squadhub:tasks',
+  members: 'squadhub:members',
+  expenses: 'squadhub:expenses',
+}
+
+/**
+ * Читает значение из localStorage.
+ * При ошибке парсинга или невалидном значении возвращает fallback.
+ *
+ * @param {string} key
+ * @param {*} fallback
+ * @param {(value: *) => *} [normalize] — проверка и приведение загруженного значения
+ */
+export function readStorage(key, fallback, normalize) {
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw === null) return fallback
+    const value = normalize ? normalize(JSON.parse(raw)) : JSON.parse(raw)
+    return value === undefined || value === null ? fallback : value
+  } catch {
+    return fallback
+  }
+}
+
+export function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* квота превышена или приватный режим — не критично */
+  }
+}
+
+export function clearAllData() {
+  try {
+    Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key))
+  } catch {
+    /* ignore */
+  }
+}
