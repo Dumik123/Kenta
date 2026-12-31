@@ -1,11 +1,15 @@
 /*
- * Цветовая математика для акцента: контраст, смешивание, прозрачность.
+ * Цветовая математика: контраст, смешивание, HSV.
  * Формулы относительной яркости и контраста — из WCAG.
  * Чистые функции без DOM, поэтому их можно гонять в тестах под Node.
  */
 
 const WHITE = { r: 255, g: 255, b: 255 }
 const INK = { r: 15, g: 17, b: 21 } // почти чёрный — текст на светлых кнопках
+
+/** Четыре цвета, из которых строится своя тема */
+const BASE_KEYS = ['bg', 'surface', 'fg', 'accent']
+const HEX_KEYS = [...BASE_KEYS, 'surface2', 'line', 'muted', 'danger', 'accentFg', 'accentText']
 
 /** '#3ef08a' или '#3f8' → { r, g, b }; иначе null */
 export function parseHex(input) {
@@ -56,20 +60,21 @@ export function withAlpha({ r, g, b }, alpha) {
 }
 
 /**
- * Затемняет цвет на светлом фоне или осветляет на тёмном — шагами,
- * пока контраст с фоном не станет не меньше min. Если контраст уже достаточный, возвращает цвет как есть.
+ * Смешивает цвет с целевым шагами, пока контраст с фоном не станет не меньше min.
+ * Если контраст уже достаточный, возвращает цвет как есть.
+ * toward — с чем смешивать; по умолчанию на светлом фоне темнеет, на тёмном светлеет.
  */
-export function ensureContrast(color, background, min) {
-  const toward = relativeLuminance(background) >= 0.5 ? INK : WHITE
+export function ensureContrast(color, background, min, toward) {
+  const target = toward ?? (relativeLuminance(background) >= 0.5 ? INK : WHITE)
   for (let amount = 0; amount < 1; amount += 0.04) {
-    const candidate = mix(color, toward, amount)
+    const candidate = mix(color, target, amount)
     if (contrastRatio(candidate, background) >= min) return candidate
   }
-  return toward
+  return target
 }
 
 /**
- * Текст на акцентной кнопке: белый, если он различим (контраст ≥ 3 — так же подобраны родные темы),
+ * Текст на акцентной кнопке: белый, если он различим (контраст ≥ 3 — так же подобраны встроенные темы),
  * иначе почти чёрный.
  */
 export function readableInk(color) {
@@ -77,7 +82,7 @@ export function readableInk(color) {
 }
 
 /**
- * Полный набор переменных акцента для одного цвета:
+ * Полный набор оттенков акцента для одного цвета:
  * - accent     — заливка кнопок и кольцо таймера, должен быть виден на карточке (контраст ≥ 3)
  * - accentText — цвет текста-акцента, должен читаться (контраст ≥ 4.5)
  * - accentFg   — текст на акцентной кнопке
@@ -98,5 +103,83 @@ export function deriveAccent(hex, theme) {
     accentFg: toHex(readableInk(accent)),
     accentSoft: withAlpha(accent, 0.14),
     glow: withAlpha(accent, theme.dark ? 0.45 : 0.3),
+  }
+}
+
+/** RGB → HSV: h 0–360, s и v 0–1 */
+export function toHsv({ r, g, b }) {
+  const max = Math.max(r, g, b) / 255
+  const min = Math.min(r, g, b) / 255
+  const delta = max - min
+  let h = 0
+  if (delta > 0) {
+    if (max === r / 255) h = ((g - b) / 255 / delta) % 6
+    else if (max === g / 255) h = (b - r) / 255 / delta + 2
+    else h = (r - g) / 255 / delta + 4
+    h *= 60
+    if (h < 0) h += 360
+  }
+  return { h, s: max === 0 ? 0 : delta / max, v: max }
+}
+
+/** HSV → RGB */
+export function fromHsv({ h, s, v }) {
+  const c = v * s
+  const sector = (((h % 360) + 360) % 360) / 60
+  const x = c * (1 - Math.abs((sector % 2) - 1))
+  const [r1, g1, b1] =
+    sector < 1
+      ? [c, x, 0]
+      : sector < 2
+        ? [x, c, 0]
+        : sector < 3
+          ? [0, c, x]
+          : sector < 4
+            ? [0, x, c]
+            : sector < 5
+              ? [x, 0, c]
+              : [c, 0, x]
+  const m = v - c
+  return { r: Math.round((r1 + m) * 255), g: Math.round((g1 + m) * 255), b: Math.round((b1 + m) * 255) }
+}
+
+/**
+ * Дополняет набор цветов темы до полного и добавляет признак dark (тёмная ли тема).
+ * Встроенные темы задают все оттенки сами; для своей темы достаточно четырёх основных цветов —
+ * линии, приглушённый текст и оттенки акцента выводятся из них.
+ *
+ * @returns {object|null} null, если нет хотя бы одного основного цвета
+ */
+export function expandColors(input) {
+  if (!input || typeof input !== 'object') return null
+  const base = {}
+  for (const key of BASE_KEYS) {
+    const hex = normalizeHex(input[key])
+    if (!hex) return null
+    base[key] = hex
+  }
+  const bg = parseHex(base.bg)
+  const surface = parseHex(base.surface)
+  const fg = parseHex(base.fg)
+  const dark = relativeLuminance(bg) < 0.5
+
+  // Начинаем с выведенных значений, потом заменяем теми, что тема задала явно
+  const derived = deriveAccent(base.accent, { surface: base.surface, dark })
+  for (const key of HEX_KEYS) {
+    const hex = normalizeHex(input[key])
+    if (hex) derived[key] = hex
+  }
+  for (const key of ['accentSoft', 'glow']) {
+    if (typeof input[key] === 'string' && input[key].startsWith('rgb(')) derived[key] = input[key]
+  }
+
+  return {
+    ...derived,
+    surface2: normalizeHex(input.surface2) ?? toHex(mix(surface, fg, 0.06)),
+    line: normalizeHex(input.line) ?? toHex(mix(surface, fg, 0.14)),
+    // Приглушённый текст — цвет текста, подмешанный к фону карточки, но не ниже порога читаемости
+    muted: normalizeHex(input.muted) ?? toHex(ensureContrast(mix(surface, fg, 0.6), surface, 4.5, fg)),
+    danger: normalizeHex(input.danger) ?? (dark ? '#ff5d73' : '#e11d48'),
+    dark,
   }
 }
