@@ -21,6 +21,14 @@ export function formatTime(totalSeconds) {
   return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
 }
 
+/**
+ * Дата вида YYYY-MM-DD по местному времени.
+ * toISOString() не подходит: он даёт UTC-день, и «сегодня» сбрасывается не в полночь.
+ */
+export function localDateKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
 /** "анна петрова" → "АП", "Борис" → "Б" */
 export function getInitials(name) {
   const parts = String(name || '')

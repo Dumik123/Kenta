@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Coffee, Keyboard, Pause, Play, RotateCcw, Sparkles, Target } from 'lucide-react'
 import { usePersistentState } from '../hooks/usePersistentState'
 import { playChime, unlockAudio } from '../utils/audio'
-import { clamp, formatTime } from '../utils/helpers'
+import { clamp, formatTime, localDateKey } from '../utils/helpers'
 import { STORAGE_KEYS } from '../utils/storage'
 import { Button, Card, CardHeader, focusRing } from './ui'
 
@@ -16,12 +16,10 @@ const MODES = [
 const RADIUS = 46
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-const todayKey = () => new Date().toISOString().slice(0, 10)
-
 /** Счётчик завершённых сессий за сегодня */
 function normalizeSessions(sessions) {
-  if (sessions && sessions.date === todayKey() && Number.isFinite(sessions.count)) return sessions
-  return { date: todayKey(), count: 0 }
+  if (sessions && sessions.date === localDateKey() && Number.isFinite(sessions.count)) return sessions
+  return { date: localDateKey(), count: 0 }
 }
 
 function createTimerState() {
