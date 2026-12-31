@@ -11,10 +11,21 @@
     />
     <title>SquadHub</title>
     <script>
-      // Применяем сохранённую тему до первой отрисовки страницы, чтобы не было «мигания»
+      // Применяем сохранённые тему и акцент до первой отрисовки страницы, чтобы не было «мигания».
+      // Полный набор оттенков акцента (текст на кнопке и т.п.) досчитает React — здесь хватит основных.
       try {
-        var saved = JSON.parse(localStorage.getItem('squadhub:theme'))
-        if (saved === 'neon' || saved === 'light') document.documentElement.dataset.theme = saved
+        var root = document.documentElement
+        var savedTheme = JSON.parse(localStorage.getItem('squadhub:theme'))
+        if (typeof savedTheme === 'string' && /^[a-z-]{2,20}$/.test(savedTheme)) root.dataset.theme = savedTheme
+        var savedAccent = JSON.parse(localStorage.getItem('squadhub:accent'))
+        if (typeof savedAccent === 'string' && /^#[0-9a-f]{6}$/.test(savedAccent)) {
+          var n = parseInt(savedAccent.slice(1), 16)
+          var rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(' ')
+          root.style.setProperty('--accent', savedAccent)
+          root.style.setProperty('--accent-text', savedAccent)
+          root.style.setProperty('--accent-soft', 'rgb(' + rgb + ' / 0.14)')
+          root.style.setProperty('--glow', 'rgb(' + rgb + ' / 0.4)')
+        }
       } catch (e) {}
     </script>
   </head>

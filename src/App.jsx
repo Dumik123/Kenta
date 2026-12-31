@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import AmbientSound from './components/AmbientSound'
 import BillSplitter from './components/BillSplitter'
 import Header from './components/Header'
@@ -7,14 +7,33 @@ import Settings from './components/Settings'
 import Tasks from './components/Tasks'
 import Timer from './components/Timer'
 import { usePersistentState } from './hooks/usePersistentState'
+import { deriveAccent, normalizeHex } from './utils/color'
 import { STORAGE_KEYS } from './utils/storage'
-
-const THEME_COLORS = { dark: '#0a0b0d', neon: '#06060a', light: '#f3f4f6' }
+import { DEFAULT_THEME_ID, getTheme, THEMES } from './utils/themes'
 
 /** Оставляет только допустимое значение, иначе — fallback */
 const oneOf = (allowed, fallback) => (value) => (allowed.includes(value) ? value : fallback)
 
 const TAB_IDS = TABS.map((tab) => tab.id)
+const THEME_IDS = THEMES.map((theme) => theme.id)
+
+/** Ключ набора акцента → CSS-переменная, которую он переопределяет */
+const ACCENT_VARS = {
+  accent: '--accent',
+  accentFg: '--accent-fg',
+  accentText: '--accent-text',
+  accentSoft: '--accent-soft',
+  glow: '--glow',
+}
+
+/** Пишет акцент прямо на <html>: инлайн-стиль побеждает значения темы из index.css. vars = null — родной акцент темы */
+function applyAccent(vars) {
+  const style = document.documentElement.style
+  for (const [key, property] of Object.entries(ACCENT_VARS)) {
+    if (vars) style.setProperty(property, vars[key])
+    else style.removeProperty(property)
+  }
+}
 
 function Background() {
   return (
@@ -26,13 +45,22 @@ function Background() {
 }
 
 export default function App() {
-  const [theme, setTheme] = usePersistentState(STORAGE_KEYS.theme, 'dark', oneOf(['dark', 'neon', 'light'], 'dark'))
+  const [theme, setTheme] = usePersistentState(STORAGE_KEYS.theme, DEFAULT_THEME_ID, oneOf(THEME_IDS, DEFAULT_THEME_ID))
+  const [accent, setAccent] = usePersistentState(STORAGE_KEYS.accent, null, normalizeHex)
   const [tab, setTab] = usePersistentState(STORAGE_KEYS.tab, 'focus', oneOf(TAB_IDS, 'focus'))
+
+  const currentTheme = getTheme(theme)
+  // Акцент подбирается под текущую тему: один и тот же цвет на тёмном и светлом фоне читается по-разному
+  const accentVars = useMemo(() => (accent ? deriveAccent(accent, currentTheme) : null), [accent, currentTheme])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme])
-  }, [theme])
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', currentTheme.browserColor)
+  }, [theme, currentTheme])
+
+  useEffect(() => {
+    applyAccent(accentVars)
+  }, [accentVars])
 
   return (
     <div className="relative isolate min-h-dvh overflow-x-clip">
@@ -51,7 +79,9 @@ export default function App() {
             </div>
           )}
           {tab === 'split' && <BillSplitter />}
-          {tab === 'settings' && <Settings theme={theme} onThemeChange={setTheme} />}
+          {tab === 'settings' && (
+            <Settings theme={theme} onThemeChange={setTheme} accent={accent} onAccentChange={setAccent} />
+          )}
         </div>
       </main>
     </div>

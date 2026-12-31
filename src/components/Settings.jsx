@@ -1,37 +1,74 @@
-import { Check, Database, Moon, Palette, Sparkles, Sun } from 'lucide-react'
+import { Check, Database, Flower2, Moon, Palette, Pipette, Sparkles, Sun, Sunset, Waves } from 'lucide-react'
 import { clearAllData, readStorage, STORAGE_KEYS } from '../utils/storage'
+import { ACCENTS, getTheme, THEMES } from '../utils/themes'
+import { focusRing } from './styles'
 import { Card, CardHeader, ConfirmButton } from './ui'
 
-const THEMES = [
-  {
-    id: 'dark',
-    name: 'Дарк',
-    description: 'Графит и неоново-зелёный',
-    icon: Moon,
-    colors: { bg: '#0a0b0d', surface: '#1b1e25', accent: '#3ef08a', fg: '#eceef1' },
-  },
-  {
-    id: 'neon',
-    name: 'Неон',
-    description: 'Глубокий чёрный и неоново-фиолетовый',
-    icon: Sparkles,
-    colors: { bg: '#06060a', surface: '#171723', accent: '#b98cff', fg: '#efecff' },
-  },
-  {
-    id: 'light',
-    name: 'Светлая',
-    description: 'Светло-серый и изумрудный',
-    icon: Sun,
-    colors: { bg: '#f3f4f6', surface: '#ffffff', accent: '#059669', fg: '#121417' },
-  },
-]
+const THEME_ICONS = { dark: Moon, neon: Sparkles, ocean: Waves, sunset: Sunset, light: Sun, sakura: Flower2 }
 
 const countStored = (key) => {
   const value = readStorage(key, [])
   return Array.isArray(value) ? value.length : 0
 }
 
-export default function Settings({ theme, onThemeChange }) {
+const SWATCH_RING = 'ring-2 ring-fg ring-offset-2 ring-offset-surface'
+
+/** Кружок цвета в палитре акцента */
+function Swatch({ name, color, selected, onSelect }) {
+  return (
+    <button
+      type="button"
+      title={name}
+      aria-label={name}
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`group flex cursor-pointer flex-col items-center gap-2 rounded-2xl p-2 transition-colors duration-200 ${focusRing} ${
+        selected ? 'bg-accent-soft' : 'hover:bg-surface-2'
+      }`}
+    >
+      <span
+        className={`h-10 w-10 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)] transition-transform duration-200 group-hover:scale-110 ${
+          selected ? SWATCH_RING : ''
+        }`}
+        style={{ backgroundColor: color }}
+      />
+      <span className="w-full truncate text-center text-xs font-semibold text-muted">{name}</span>
+    </button>
+  )
+}
+
+/** Пипетка: невидимый input[type="color"] лежит поверх кружка. Пока цвет не выбран, кружок — радуга */
+function CustomSwatch({ value, selected, onChange }) {
+  return (
+    <label
+      title="Свой цвет"
+      className={`flex cursor-pointer flex-col items-center gap-2 rounded-2xl p-2 transition-colors duration-200 hover:bg-surface-2 ${
+        selected ? 'bg-accent-soft' : ''
+      }`}
+    >
+      <span
+        className={`pointer-events-none relative flex h-10 w-10 items-center justify-center rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.15)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-fg has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-surface`}
+        style={
+          selected
+            ? { backgroundColor: value }
+            : { background: 'conic-gradient(#f87171, #facc15, #4ade80, #38bdf8, #a78bfa, #f472b6, #f87171)' }
+        }
+      >
+        <Pipette className="h-4 w-4 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]" />
+        <input
+          type="color"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-label="Свой цвет акцента"
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </span>
+      <span className="w-full truncate text-center text-xs font-semibold text-muted">Свой</span>
+    </label>
+  )
+}
+
+export default function Settings({ theme, onThemeChange, accent, onAccentChange }) {
   const summary = [
     { label: 'задач', value: countStored(STORAGE_KEYS.tasks) },
     { label: 'участников', value: countStored(STORAGE_KEYS.members) },
@@ -43,13 +80,18 @@ export default function Settings({ theme, onThemeChange }) {
     window.location.reload()
   }
 
+  const nativeAccent = getTheme(theme).accent
+  // Выбран цвет, которого нет в палитре, — значит его взяли пипеткой
+  const customSelected = Boolean(accent) && !ACCENTS.some((item) => item.hex === accent)
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <Card>
-        <CardHeader icon={Palette} title="Цветовая тема" subtitle="Применяется сразу и запоминается" />
+        <CardHeader icon={Palette} title="Цветовая тема" subtitle="Шесть тем — применяется сразу и запоминается" />
         <div className="grid gap-4 sm:grid-cols-3">
-          {THEMES.map(({ id, name, description, icon: Icon, colors }) => {
+          {THEMES.map(({ id, name, description, preview, accent: ownAccent }) => {
             const active = theme === id
+            const Icon = THEME_ICONS[id]
             return (
               <button
                 key={id}
@@ -60,17 +102,17 @@ export default function Settings({ theme, onThemeChange }) {
                   active ? 'border-accent shadow-[0_0_30px_-8px_var(--glow)]' : 'border-line hover:border-muted'
                 }`}
               >
-                {/* Мини-превью темы */}
+                {/* Мини-превью темы с текущим акцентом */}
                 <div
                   aria-hidden
                   className="mb-4 overflow-hidden rounded-xl border"
-                  style={{ backgroundColor: colors.bg, borderColor: colors.surface }}
+                  style={{ backgroundColor: preview.bg, borderColor: preview.bar }}
                 >
-                  <div className="h-3" style={{ backgroundColor: colors.surface }} />
+                  <div className="h-3" style={{ backgroundColor: preview.bar }} />
                   <div className="space-y-1.5 p-2.5">
-                    <div className="h-2 w-3/4 rounded-full" style={{ backgroundColor: colors.fg, opacity: 0.9 }} />
-                    <div className="h-2 w-1/2 rounded-full" style={{ backgroundColor: colors.fg, opacity: 0.4 }} />
-                    <div className="mt-2 h-5 w-16 rounded-md" style={{ backgroundColor: colors.accent }} />
+                    <div className="h-2 w-3/4 rounded-full" style={{ backgroundColor: preview.fg, opacity: 0.9 }} />
+                    <div className="h-2 w-1/2 rounded-full" style={{ backgroundColor: preview.fg, opacity: 0.4 }} />
+                    <div className="mt-2 h-5 w-16 rounded-md" style={{ backgroundColor: accent ?? ownAccent }} />
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -82,6 +124,21 @@ export default function Settings({ theme, onThemeChange }) {
               </button>
             )
           })}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader
+          icon={Pipette}
+          title="Акцент"
+          subtitle="Цвет кнопок, прогресса и ссылок. Контраст подбирается под тему автоматически"
+        />
+        <div className="grid grid-cols-4 gap-1 sm:grid-cols-5 sm:gap-2">
+          <Swatch name="Как у темы" color={nativeAccent} selected={!accent} onSelect={() => onAccentChange(null)} />
+          {ACCENTS.map(({ name, hex }) => (
+            <Swatch key={hex} name={name} color={hex} selected={accent === hex} onSelect={() => onAccentChange(hex)} />
+          ))}
+          <CustomSwatch value={accent ?? nativeAccent} selected={customSelected} onChange={onAccentChange} />
         </div>
       </Card>
 

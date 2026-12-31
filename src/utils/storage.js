@@ -1,5 +1,6 @@
 export const STORAGE_KEYS = {
   theme: 'squadhub:theme',
+  accent: 'squadhub:accent',
   tab: 'squadhub:tab',
   timer: 'squadhub:timer',
   tasks: 'squadhub:tasks',
